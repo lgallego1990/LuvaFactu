@@ -1,0 +1,11 @@
+const router = require('express').Router();
+const ctrl   = require('../controllers/facturas');
+
+router.get('/',                    ctrl.listar);
+router.post('/preview-pdf',        ctrl.previewPDF);
+router.get('/:id',                 ctrl.obtener);
+router.post('/',                   ctrl.emitir);
+router.get('/:id/pdf',             ctrl.descargarPDF);
+router.post('/:id/enviar-email',   ctrl.enviarEmail);
+
+module.exports = router;

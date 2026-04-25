@@ -1,0 +1,39 @@
+# Variables de entorno (contienen credenciales)
+backend/.env
+frontend/.env
+.env
+.env.local
+.env.production
+
+# MCP config (contiene tokens de acceso)
+.mcp.json
+
+# Node
+node_modules/
+*/node_modules/
+
+# Build
+frontend/dist/
+frontend/build/
+
+# Caches arca-facturacion (tokens WSAA)
+backend/.lastTokensH/
+backend/.lastTokensP/
+
+# Certificados AFIP/ARCA (datos sensibles — nunca al repo)
+*.crt
+*.key
+*.pem
+certs/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/settings.json
+.idea/

@@ -1,0 +1,81 @@
+const { createClient } = require('@supabase/supabase-js');
+
+const supabaseAdmin = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_SERVICE_KEY,
+  { auth: { persistSession: false } }
+);
+
+async function listar(req, res, next) {
+  try {
+    const { data, error } = await supabaseAdmin.auth.admin.listUsers();
+    if (error) throw error;
+    const usuarios = (data.users || []).map(u => ({
+      id:       u.id,
+      email:    u.email,
+      role:     u.app_metadata?.role || 'user',
+      created_at: u.created_at,
+      last_sign_in_at: u.last_sign_in_at,
+    }));
+    res.json(usuarios);
+  } catch (e) { next(e); }
+}
+
+async function cambiarRol(req, res, next) {
+  try {
+    const { role } = req.body;
+    if (!['admin', 'user'].includes(role)) {
+      return res.status(400).json({ error: 'Rol inválido. Usar admin o user.' });
+    }
+    const { data, error } = await supabaseAdmin.auth.admin.updateUserById(
+      req.params.id,
+      { app_metadata: { role } }
+    );
+    if (error) throw error;
+    res.json({ id: data.user.id, email: data.user.email, role });
+  } catch (e) { next(e); }
+}
+
+async function invitar(req, res, next) {
+  try {
+    const { email, role = 'user' } = req.body;
+    if (!email) return res.status(400).json({ error: 'Email requerido' });
+
+    const { data, error } = await supabaseAdmin.auth.admin.inviteUserByEmail(email, {
+      data: {},
+    });
+    if (error) throw error;
+
+    // Asignar rol inmediatamente tras invitar
+    if (data?.user?.id) {
+      await supabaseAdmin.auth.admin.updateUserById(data.user.id, {
+        app_metadata: { role },
+      });
+    }
+
+    res.status(201).json({ ok: true, email, role });
+  } catch (e) { next(e); }
+}
+
+async function actualizarEmail(req, res, next) {
+  try {
+    const { email } = req.body;
+    if (!email || !email.includes('@')) return res.status(400).json({ error: 'Email inválido' });
+    const { data, error } = await supabaseAdmin.auth.admin.updateUserById(
+      req.params.id,
+      { email }
+    );
+    if (error) throw error;
+    res.json({ id: data.user.id, email: data.user.email });
+  } catch (e) { next(e); }
+}
+
+async function eliminar(req, res, next) {
+  try {
+    const { error } = await supabaseAdmin.auth.admin.deleteUser(req.params.id);
+    if (error) throw error;
+    res.json({ ok: true });
+  } catch (e) { next(e); }
+}
+
+module.exports = { listar, cambiarRol, invitar, actualizarEmail, eliminar };

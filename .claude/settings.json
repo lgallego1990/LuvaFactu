@@ -1,0 +1,27 @@
+{
+  "enabledPlugins": {
+    "claude-code-setup@claude-plugins-official": true
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'FILE=$(echo \"$CLAUDE_TOOL_INPUT\" | python3 -c \"import sys,json; d=json.load(sys.stdin); print(d.get(\\\"file_path\\\",\\\"\\\"))\" 2>/dev/null); if echo \"$FILE\" | grep -qE \"\\.env$|\\.env\\.\"; then echo \"{\\\"decision\\\":\\\"block\\\",\\\"reason\\\":\\\"Editar archivos .env está bloqueado — modificá .env.example en su lugar y aplicá los cambios manualmente\\\"}\"; fi'"
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'FILE=$(echo \"$CLAUDE_TOOL_INPUT\" | python3 -c \"import sys,json; d=json.load(sys.stdin); print(d.get(\\\"file_path\\\",\\\"\\\"))\" 2>/dev/null); if echo \"$FILE\" | grep -qE \"\\.crt$|\\.key$|/certs/\"; then echo \"{\\\"decision\\\":\\\"block\\\",\\\"reason\\\":\\\"Los certificados AFIP están protegidos — una corrupción requiere solicitar nuevos certs a ARCA, lo que tarda días\\\"}\"; fi'"
+          }
+        ]
+      }
+    ]
+  }
+}

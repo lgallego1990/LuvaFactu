@@ -1,0 +1,38 @@
+require('dotenv').config();
+const express = require('express');
+const cors = require('cors');
+const helmet = require('helmet');
+const morgan = require('morgan');
+
+const app = express();
+
+app.use(helmet());
+app.use(cors({
+  origin: process.env.FRONTEND_URL || '*',
+  credentials: true,
+}));
+app.use(morgan('combined'));
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+app.get('/health', (_req, res) => res.json({ ok: true }));
+
+const auth = require('./middleware/auth');
+app.use('/api', auth);
+
+app.use('/api/empresas',  require('./routes/empresas'));
+app.use('/api/clientes',  require('./routes/clientes'));
+app.use('/api/productos', require('./routes/productos'));
+app.use('/api/facturas',  require('./routes/facturas'));
+app.use('/api/arca',      require('./routes/arca'));
+app.use('/api/usuarios',  require('./routes/usuarios'));
+
+app.use((err, _req, res, _next) => {
+  console.error(err);
+  const status = err.status || 500;
+  const message = status < 500 ? (err.message || 'Error en la solicitud') : 'Error interno del servidor';
+  res.status(status).json({ error: message });
+});
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => console.log(`Backend escuchando en :${PORT}`));

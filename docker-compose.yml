@@ -1,0 +1,48 @@
+networks:
+  facturador_net:
+    driver: bridge
+
+volumes:
+  certs_data:
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: facturador_backend
+    restart: unless-stopped
+    env_file: ./backend/.env
+    volumes:
+      - certs_data:/app/certs
+    networks:
+      - facturador_net
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: facturador_frontend
+    restart: unless-stopped
+    networks:
+      - facturador_net
+
+  nginx:
+    image: nginx:alpine
+    container_name: facturador_nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    networks:
+      - facturador_net
+    depends_on:
+      - backend
+      - frontend
