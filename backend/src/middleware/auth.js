@@ -17,8 +17,10 @@ async function auth(req, res, next) {
 
   if (secret) {
     // Verificación local — sin llamada a red, mucho más rápido
+    // El secret de Supabase viene en base64 y debe decodificarse antes de verificar
     try {
-      const decoded = jwt.verify(token, secret);
+      const secretBuffer = Buffer.from(secret, 'base64');
+      const decoded = jwt.verify(token, secretBuffer);
       req.user = {
         id:           decoded.sub,
         email:        decoded.email,
