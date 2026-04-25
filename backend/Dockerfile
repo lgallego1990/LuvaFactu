@@ -6,6 +6,7 @@ RUN apk add --no-cache openssl
 WORKDIR /app
 
 COPY package*.json ./
+COPY scripts/ ./scripts/
 RUN npm install --omit=dev
 
 COPY src/ ./src/
