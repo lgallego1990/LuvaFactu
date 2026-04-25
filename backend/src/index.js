@@ -4,6 +4,14 @@ const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
 
+// Advertencias de configuración al arrancar
+if (!process.env.FRONTEND_URL || process.env.FRONTEND_URL === '*') {
+  console.warn('[WARN] FRONTEND_URL no está configurado — CORS abierto a todos los orígenes. Configurá FRONTEND_URL en producción.');
+}
+if (!process.env.SUPABASE_JWT_SECRET) {
+  console.warn('[WARN] SUPABASE_JWT_SECRET no está configurado — usando verificación de token remota (más lenta). Agregá el JWT secret de Supabase al .env para verificación local.');
+}
+
 const app = express();
 
 app.use(helmet());

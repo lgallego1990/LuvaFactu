@@ -8,14 +8,27 @@ const TIPO_CBTE = { FA: 1, FB: 6, FC: 11, NCA: 3, NCB: 8, NCC: 13 };
 
 async function listar(req, res, next) {
   try {
+    // Obtener IDs de empresas del usuario para filtrar (IDOR fix)
+    const { data: misEmpresas } = await supabase.from('empresas').select('id').eq('user_id', req.user.id);
+    const misEmpresaIds = (misEmpresas || []).map(e => e.id);
+
+    if (misEmpresaIds.length === 0) return res.json([]);
+
+    // Validar que el empresa_id solicitado pertenezca al usuario
+    if (req.query.empresa_id && !misEmpresaIds.includes(req.query.empresa_id)) {
+      return res.status(403).json({ error: 'Sin acceso a esta empresa' });
+    }
+
     let q = supabase.from('facturas')
       .select('*, empresas(id,razon_social,cuit), clientes(id,razon_social,cuit,dni)')
       .order('created_at', { ascending: false });
 
     if (req.query.empresa_id) q = q.eq('empresa_id', req.query.empresa_id);
-    if (req.query.estado)     q = q.eq('estado', req.query.estado);
-    if (req.query.desde)      q = q.gte('fecha', req.query.desde);
-    if (req.query.hasta)      q = q.lte('fecha', req.query.hasta);
+    else                      q = q.in('empresa_id', misEmpresaIds);
+
+    if (req.query.estado) q = q.eq('estado', req.query.estado);
+    if (req.query.desde)  q = q.gte('fecha', req.query.desde);
+    if (req.query.hasta)  q = q.lte('fecha', req.query.hasta);
 
     const { data, error } = await q;
     if (error) throw error;
@@ -26,8 +39,10 @@ async function listar(req, res, next) {
 async function obtener(req, res, next) {
   try {
     const { data, error } = await supabase.from('facturas')
-      .select('*, empresas(*), clientes(*), factura_items(*)')
-      .eq('id', req.params.id).single();
+      .select('*, empresas!inner(*), clientes(*), factura_items(*)')
+      .eq('id', req.params.id)
+      .eq('empresas.user_id', req.user.id)
+      .single();
     if (error) return res.status(404).json({ error: 'Factura no encontrada' });
     res.json(data);
   } catch (e) { next(e); }
@@ -58,7 +73,7 @@ async function emitir(req, res, next) {
       return res.status(400).json({ error: 'La fecha de la factura no puede tener más de 5 días de antigüedad (límite AFIP)' });
     }
 
-    const { data: empresa, error: eErr } = await supabase.from('empresas').select('*').eq('id', empresa_id).single();
+    const { data: empresa, error: eErr } = await supabase.from('empresas').select('*').eq('id', empresa_id).eq('user_id', req.user.id).single();
     if (eErr || !empresa) return res.status(404).json({ error: 'Empresa no encontrada' });
     if (!empresa.tiene_certificados) return res.status(400).json({ error: 'La empresa no tiene certificados cargados' });
 
@@ -151,8 +166,10 @@ async function emitir(req, res, next) {
 async function descargarPDF(req, res, next) {
   try {
     const { data: factura, error } = await supabase.from('facturas')
-      .select('*, empresas(*), clientes(*), factura_items(*)')
-      .eq('id', req.params.id).single();
+      .select('*, empresas!inner(*), clientes(*), factura_items(*)')
+      .eq('id', req.params.id)
+      .eq('empresas.user_id', req.user.id)
+      .single();
     if (error) return res.status(404).json({ error: 'Factura no encontrada' });
 
     factura.empresa = factura.empresas;
@@ -221,8 +238,10 @@ async function enviarEmail(req, res, next) {
     }
 
     const { data: factura, error } = await supabase.from('facturas')
-      .select('*, empresas(*), clientes(*), factura_items(*)')
-      .eq('id', req.params.id).single();
+      .select('*, empresas!inner(*), clientes(*), factura_items(*)')
+      .eq('id', req.params.id)
+      .eq('empresas.user_id', req.user.id)
+      .single();
     if (error) return res.status(404).json({ error: 'Factura no encontrada' });
 
     factura.empresa = factura.empresas;

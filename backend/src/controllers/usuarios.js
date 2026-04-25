@@ -48,9 +48,13 @@ async function invitar(req, res, next) {
 
     // Asignar rol inmediatamente tras invitar
     if (data?.user?.id) {
-      await supabaseAdmin.auth.admin.updateUserById(data.user.id, {
+      const { error: roleError } = await supabaseAdmin.auth.admin.updateUserById(data.user.id, {
         app_metadata: { role },
       });
+      if (roleError) {
+        console.error('Error asignando rol al usuario invitado:', roleError.message);
+        return res.status(201).json({ ok: true, email, role, warning: 'Usuario creado pero el rol no se pudo asignar. Asignalo manualmente desde Usuarios.' });
+      }
     }
 
     res.status(201).json({ ok: true, email, role });

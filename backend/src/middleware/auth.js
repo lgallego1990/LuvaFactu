@@ -1,5 +1,7 @@
+const jwt            = require('jsonwebtoken');
 const { createClient } = require('@supabase/supabase-js');
 
+// Fallback: verificación remota si no hay JWT secret configurado
 const supabaseAuth = createClient(
   process.env.SUPABASE_URL,
   process.env.SUPABASE_SERVICE_KEY,
@@ -9,9 +11,27 @@ const supabaseAuth = createClient(
 async function auth(req, res, next) {
   const header = req.headers.authorization || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;
-
   if (!token) return res.status(401).json({ error: 'Token requerido' });
 
+  const secret = process.env.SUPABASE_JWT_SECRET;
+
+  if (secret) {
+    // Verificación local — sin llamada a red, mucho más rápido
+    try {
+      const decoded = jwt.verify(token, secret);
+      req.user = {
+        id:           decoded.sub,
+        email:        decoded.email,
+        app_metadata: decoded.app_metadata || {},
+      };
+      req.user.role = decoded.app_metadata?.role || 'user';
+      return next();
+    } catch {
+      return res.status(401).json({ error: 'Token inválido o expirado' });
+    }
+  }
+
+  // Fallback: verificación remota vía Supabase (usado si no hay SUPABASE_JWT_SECRET en .env)
   const { data: { user }, error } = await supabaseAuth.auth.getUser(token);
   if (error || !user) return res.status(401).json({ error: 'Token inválido o expirado' });
 
