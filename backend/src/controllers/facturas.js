@@ -212,6 +212,62 @@ async function previewPDF(req, res, next) {
   } catch (e) { next(e); }
 }
 
+async function previewEmail(req, res, next) {
+  try {
+    const { destinatario, empresa_id, cliente_id, tipo_cbte_key, concepto, fecha, items,
+            fch_serv_desde, fch_serv_hasta, fch_vto_pago, condicion_venta, observaciones } = req.body;
+
+    if (!destinatario) return res.status(400).json({ error: 'Destinatario requerido' });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(destinatario)) {
+      return res.status(400).json({ error: 'Email de destinatario inválido' });
+    }
+
+    const { data: empresa } = await supabase.from('empresas').select('*').eq('id', empresa_id).single();
+    const { data: cliente } = await supabase.from('clientes').select('*').eq('id', cliente_id).single();
+
+    const sinIVA = ['FC', 'NCC'].includes(tipo_cbte_key);
+    let neto = 0, ivaTotal = 0;
+    for (const item of (items || [])) {
+      const cant = Number(item.cantidad) || 0;
+      const precio = Number(item.precio_unitario) || 0;
+      const alicuota = Number(item.alicuota_iva) || 0;
+      if (sinIVA) { neto += precio * cant; }
+      else { const n = precio / (1 + alicuota / 100) * cant; neto += n; ivaTotal += precio * cant - n; }
+    }
+
+    const faktura = {
+      tipo_cbte:     { FA:1, FB:6, FC:11, NCA:3, NCB:8, NCC:13 }[tipo_cbte_key] || 11,
+      tipo_cbte_key,
+      punto_venta:   empresa?.punto_venta || 1,
+      nro_cbte:      9999999,
+      concepto:      Number(concepto),
+      fecha:         fecha || dayjs().format('YYYY-MM-DD'),
+      fch_serv_desde: fch_serv_desde || null,
+      fch_serv_hasta: fch_serv_hasta || null,
+      fch_vto_pago:   fch_vto_pago   || null,
+      importe_neto:  neto,
+      importe_iva:   ivaTotal,
+      importe_total: neto + ivaTotal,
+      cae:           '99999999999999',
+      cae_vto:       dayjs().add(10, 'day').format('YYYY-MM-DD'),
+      condicion_venta,
+      observaciones: observaciones || null,
+      empresa:       empresa || {},
+      cliente:       cliente || {},
+      items:         (items || []).map(it => ({
+        descripcion:     it.descripcion,
+        cantidad:        Number(it.cantidad),
+        precio_unitario: Number(it.precio_unitario),
+        alicuota_iva:    Number(it.alicuota_iva),
+      })),
+    };
+
+    const pdfBuffer = await pdfSvc.generarPDFBuffer(faktura);
+    await emailSvc.enviarFactura(destinatario, faktura, pdfBuffer);
+    res.json({ ok: true, enviado_a: destinatario });
+  } catch (e) { next(e); }
+}
+
 async function enviarEmail(req, res, next) {
   try {
     const { destinatario } = req.body;
@@ -237,4 +293,4 @@ async function enviarEmail(req, res, next) {
   } catch (e) { next(e); }
 }
 
-module.exports = { listar, obtener, emitir, descargarPDF, enviarEmail, previewPDF };
+module.exports = { listar, obtener, emitir, descargarPDF, enviarEmail, previewPDF, previewEmail };

@@ -149,6 +149,9 @@ export default function NuevaFacturaPage() {
   const [observaciones, setObs]         = useState('')
 
   const [cbteAsocId, setCbteAsocId]     = useState('')
+  const [previewEmail, setPreviewEmail] = useState('')
+  const [previewEmailOk, setPreviewEmailOk]       = useState(false)
+  const [previewEmailSending, setPreviewEmailSending] = useState(false)
   const [step, setStep]                 = useState('form')
   const [catOpen, setCatOpen]           = useState(null)
   const [showNuevoCliente, setShowNuevoCliente] = useState(false)
@@ -285,6 +288,7 @@ export default function NuevaFacturaPage() {
     setItems([ITEM_EMPTY()])
     setObs(''); setError(''); setResultado(null)
     setEmailDest(''); setEmailOk(false)
+    setPreviewEmail(''); setPreviewEmailOk(false)
     setCatOpen(null)
     setStep('form')
   }
@@ -527,6 +531,49 @@ export default function NuevaFacturaPage() {
         >
           <FileSearch size={15} /> Ver PDF de prueba (sin emitir)
         </button>
+
+        {/* Envío de correo de prueba */}
+        <div className="mt-3 rounded-xl p-4" style={{ background: 'rgba(40,121,255,0.04)', border: '1px solid rgba(40,121,255,0.12)' }}>
+          <p style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 600, fontSize: '12px', color: '#7a9abc', marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <Mail size={13} /> Enviar PDF de prueba por correo
+          </p>
+          {previewEmailOk ? (
+            <p style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '13px', color: '#34d399' }}>
+              ✓ Correo de prueba enviado a {previewEmail}
+            </p>
+          ) : (
+            <div className="flex gap-2">
+              <input
+                type="email"
+                value={previewEmail}
+                onChange={e => setPreviewEmail(e.target.value)}
+                placeholder={clienteSeleccionado?.email || 'correo@destinatario.com'}
+                className={`${inpCls} text-xs flex-1`}
+                style={inp}
+                onFocus={focus} onBlur={blur}
+              />
+              <button
+                type="button"
+                disabled={previewEmailSending || !previewEmail}
+                onClick={async () => {
+                  setPreviewEmailSending(true)
+                  try {
+                    await api.previewEmail(buildPreviewBody(), previewEmail)
+                    setPreviewEmailOk(true)
+                  } catch (e) {
+                    setError('Error enviando correo de prueba: ' + e.message)
+                  } finally {
+                    setPreviewEmailSending(false)
+                  }
+                }}
+                className="app-btn"
+                style={{ fontSize: '12px', padding: '8px 14px', opacity: (previewEmailSending || !previewEmail) ? 0.5 : 1 }}
+              >
+                <Send size={12} /> {previewEmailSending ? 'Enviando...' : 'Enviar'}
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     )
   }

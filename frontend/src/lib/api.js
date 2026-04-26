@@ -77,6 +77,9 @@ const api = {
   sendEmail: (facturaId, destinatario) =>
     request('POST', `/api/facturas/${facturaId}/enviar-email`, { destinatario }),
 
+  previewEmail: (body, destinatario) =>
+    request('POST', '/api/facturas/preview-email', { ...body, destinatario }),
+
   previewPDF: async (body) => {
     const token = await getToken()
     const res = await fetch(`${BASE}/api/facturas/preview-pdf`, {
