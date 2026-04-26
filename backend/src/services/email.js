@@ -12,45 +12,60 @@ function createTransport() {
   });
 }
 
-/**
- * Envía la factura por email con el PDF adjunto.
- * @param {string} destinatario - email del receptor
- * @param {object} factura - datos de la factura (con empresa, cliente)
- * @param {Buffer} pdfBuffer - PDF generado en memoria
- */
 async function enviarFactura(destinatario, factura, pdfBuffer) {
   if (!destinatario || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(destinatario)) {
     throw new Error('Email de destinatario inválido');
   }
+
   const transporter = createTransport();
 
-  const nro = `${String(factura.punto_venta).padStart(4,'0')}-${String(factura.nro_cbte).padStart(8,'0')}`;
-  const fecha = factura.fecha ? factura.fecha.replace(/-/g,'') : '';
+  const nro      = `${String(factura.punto_venta).padStart(4,'0')}-${String(factura.nro_cbte).padStart(8,'0')}`;
+  const fecha    = factura.fecha ? factura.fecha.replace(/-/g,'') : '';
   const filename = `LUVA${factura.tipo_cbte_key}${String(factura.nro_cbte).padStart(8,'0')}-${fecha}.pdf`;
+  const emisor   = factura.empresa?.razon_social || 'LUVA';
+  const from     = process.env.SMTP_FROM || `"Facturador LUVA" <${process.env.SMTP_USER}>`;
 
-  const emisor = factura.empresa?.razon_social || 'LUVA';
+  const attachment = {
+    filename,
+    content:     pdfBuffer,
+    contentType: 'application/pdf',
+  };
 
+  const cuerpo = [
+    `Se adjunta el comprobante ${factura.tipo_cbte_key} Nº ${nro}.`,
+    ``,
+    `Emisor: ${emisor}`,
+    `CUIT: ${factura.empresa?.cuit || ''}`,
+    `Fecha: ${factura.fecha || ''}`,
+    `Total: $ ${Number(factura.importe_total).toLocaleString('es-AR', { minimumFractionDigits: 2 })}`,
+    `CAE: ${factura.cae || ''}`,
+    ``,
+    `Este comprobante fue emitido mediante ARCA (ex-AFIP) — WSFE.`,
+  ].join('\n');
+
+  // 1. Email principal al destinatario (cliente)
   await transporter.sendMail({
-    from:    process.env.SMTP_FROM || `"Facturador LUVA" <${process.env.SMTP_USER}>`,
+    from,
     to:      destinatario,
-    cc:      process.env.EMAIL_CC || undefined,
     subject: `${factura.tipo_cbte_key} ${nro} — ${emisor}`,
+    text:    cuerpo,
+    attachments: [attachment],
+  });
+
+  // 2. Copia interna a LUVA (siempre, independientemente del destinatario)
+  const copiaAddr = process.env.EMAIL_CC || 'facturacion@luva.ar';
+  await transporter.sendMail({
+    from,
+    to:      copiaAddr,
+    subject: `COPIA FACTURA ENVIADA — ${factura.tipo_cbte_key} ${nro} — ${emisor} → ${destinatario}`,
     text: [
-      `Se adjunta el comprobante ${factura.tipo_cbte_key} Nº ${nro}.`,
+      `Copia de factura enviada al cliente.`,
       ``,
-      `Emisor: ${emisor}`,
-      `CUIT: ${factura.empresa?.cuit || ''}`,
-      `Fecha: ${factura.fecha || ''}`,
-      `Total: $ ${Number(factura.importe_total).toLocaleString('es-AR', { minimumFractionDigits: 2 })}`,
-      `CAE: ${factura.cae || ''}`,
+      `Destinatario original: ${destinatario}`,
       ``,
-      `Este comprobante fue emitido mediante ARCA (ex-AFIP) — WSFE.`,
+      cuerpo,
     ].join('\n'),
-    attachments: [{
-      filename,
-      content:     pdfBuffer,
-      contentType: 'application/pdf',
-    }],
+    attachments: [attachment],
   });
 }
 
