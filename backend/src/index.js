@@ -1,4 +1,23 @@
 require('dotenv').config();
+const fs = require('fs');
+
+// En Windows, agregar openssl de Git al PATH para que arca-facturacion pueda firmarlo
+if (process.platform === 'win32') {
+  const candidates = [
+    'C:\\Program Files\\Git\\usr\\bin',
+    'C:\\Program Files (x86)\\Git\\usr\\bin',
+    'C:\\Program Files\\OpenSSL-Win64\\bin',
+    'C:\\Program Files\\OpenSSL\\bin',
+  ];
+  const found = candidates.find(p => fs.existsSync(p + '\\openssl.exe'));
+  if (found) {
+    process.env.PATH = found + ';' + process.env.PATH;
+    console.log(`[INFO] OpenSSL encontrado en: ${found}`);
+  } else {
+    console.warn('[WARN] OpenSSL no encontrado en ubicaciones comunes. Las llamadas a ARCA pueden fallar.');
+  }
+}
+
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
