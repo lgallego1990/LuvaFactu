@@ -43,11 +43,14 @@ async function enviarFactura(destinatario, factura, pdfBuffer) {
     `Este comprobante fue emitido mediante ARCA (ex-AFIP) — WSFE.`,
   ].join('\n');
 
+  const cliente    = factura.cliente?.razon_social || '';
+  const subjectCliente = `FACTURA LUVA ${factura.tipo_cbte_key}${nro} - ${cliente}`;
+
   // 1. Email principal al destinatario (cliente)
   await transporter.sendMail({
     from,
     to:      destinatario,
-    subject: `${factura.tipo_cbte_key} ${nro} — ${emisor}`,
+    subject: subjectCliente,
     text:    cuerpo,
     attachments: [attachment],
   });
@@ -57,7 +60,7 @@ async function enviarFactura(destinatario, factura, pdfBuffer) {
   await transporter.sendMail({
     from,
     to:      copiaAddr,
-    subject: `COPIA FACTURA ENVIADA — ${factura.tipo_cbte_key} ${nro} — ${emisor} → ${destinatario}`,
+    subject: `COPIA ENVIADA — ${subjectCliente} → ${destinatario}`,
     text: [
       `Copia de factura enviada al cliente.`,
       ``,
