@@ -36,7 +36,9 @@ async function generarQRAfip(factura) {
   const url  = `https://serviciosweb.afip.gob.ar/genericos/comprobantes/cae.aspx?p=${b64}`;
   console.log('[QR] Generando QR AFIP, URL length:', url.length);
   // toDataURL retorna "data:image/png;base64,..." — extraemos el buffer PNG explícitamente
-  const dataUrl = await QRCode.toDataURL(url, { width: 120, margin: 1, errorCorrectionLevel: 'M' });
+  // 'L' = menor corrección de errores → QR menos denso → más escaneable a menor tamaño
+  // width:400 = alta resolución para que no se pixele al imprimir
+  const dataUrl = await QRCode.toDataURL(url, { width: 400, margin: 1, errorCorrectionLevel: 'L' });
   const pngBase64 = dataUrl.replace(/^data:image\/png;base64,/, '');
   const pngBuffer = Buffer.from(pngBase64, 'base64');
   console.log('[QR] OK — buffer size:', pngBuffer.length);
@@ -88,46 +90,52 @@ function drawTableHeader(doc, C, y) {
 }
 
 function drawFooter(doc, factura, L, R, W, MID, PAGE_H, qrBuffer) {
-  const yPie = PAGE_H - 88;
+  const yPie = PAGE_H - 105; // footer más alto para dar espacio al QR escaneable
+  const QR_SIZE = 80;        // 80 puntos ≈ 28mm — tamaño mínimo para escanear
+
   doc.lineWidth(1).strokeColor('#000000');
   doc.moveTo(L, yPie).lineTo(R, yPie).stroke();
+
+  // Fondo blanco explícito bajo el QR para garantizar contraste
+  doc.rect(L, yPie + 4, QR_SIZE + 2, QR_SIZE + 2).fill('#ffffff');
 
   // QR code oficial AFIP
   if (qrBuffer) {
     try {
-      doc.image(qrBuffer, L, yPie + 5, { width: 50, height: 50 });
+      doc.image(qrBuffer, L + 1, yPie + 5, { width: QR_SIZE, height: QR_SIZE });
     } catch (e) {
       console.error('[QR] Error al insertar imagen en PDF:', e.message);
-      doc.rect(L, yPie + 5, 50, 50).stroke();
-      doc.font('Helvetica').fontSize(5.5).fillColor('#888888').text('QR', L + 17, yPie + 27);
+      doc.rect(L, yPie + 5, QR_SIZE, QR_SIZE).stroke();
+      doc.font('Helvetica').fontSize(6).fillColor('#888888')
+         .text('QR', L + QR_SIZE / 2 - 5, yPie + QR_SIZE / 2 - 3, { lineBreak: false });
     }
   } else {
-    doc.rect(L, yPie + 5, 50, 50).stroke();
-    doc.font('Helvetica').fontSize(5.5).fillColor('#888888')
-       .text('QR', L + 17, yPie + 27);
+    doc.rect(L, yPie + 5, QR_SIZE, QR_SIZE).stroke();
+    doc.font('Helvetica').fontSize(6).fillColor('#888888')
+       .text('QR', L + QR_SIZE / 2 - 5, yPie + QR_SIZE / 2 - 3, { lineBreak: false });
   }
 
-  // lineBreak:false en todos los textos del footer — evita que pdfkit cree páginas extra
-  // ARCA label
+  // ARCA label — a la derecha del QR
+  const xArc = L + QR_SIZE + 10;
   doc.font('Helvetica-Bold').fontSize(8.5).fillColor('#000000')
-     .text('ARCA', L + 60, yPie + 6, { lineBreak: false });
+     .text('ARCA', xArc, yPie + 6, { lineBreak: false });
   doc.font('Helvetica').fontSize(6.5)
-     .text('AGENCIA DE RECAUDACIÓN', L + 60, yPie + 17, { lineBreak: false });
-  doc.text('Y CONTROL ADUANERO',     L + 60, yPie + 25, { lineBreak: false });
+     .text('AGENCIA DE RECAUDACIÓN', xArc, yPie + 18, { lineBreak: false });
+  doc.text('Y CONTROL ADUANERO',     xArc, yPie + 26, { lineBreak: false });
 
   // CAE (derecha)
   const xCae = MID + 30;
   doc.font('Helvetica').fontSize(8)
      .text(`CAE N°: ${factura.cae || ''}`,                       xCae, yPie + 6,  { width: R - xCae, lineBreak: false })
-     .text(`Fecha de Vto. de CAE: ${fmtFecha(factura.cae_vto)}`, xCae, yPie + 18, { width: R - xCae, lineBreak: false });
+     .text(`Fecha de Vto. de CAE: ${fmtFecha(factura.cae_vto)}`, xCae, yPie + 20, { width: R - xCae, lineBreak: false });
   doc.font('Helvetica-Bold').fontSize(7.5)
-     .text('Comprobante Autorizado', xCae, yPie + 30, { width: R - xCae, lineBreak: false });
+     .text('Comprobante Autorizado', xCae, yPie + 34, { width: R - xCae, lineBreak: false });
 
   // Disclaimer
   doc.font('Helvetica').fontSize(6.5).fillColor('#444444')
      .text(
        'Esta Agencia no se responsabiliza por los datos ingresados en el detalle de la operación',
-       L, yPie + 62, { width: W, align: 'center', lineBreak: false }
+       L, yPie + 90, { width: W, align: 'center', lineBreak: false }
      );
 }
 
@@ -138,8 +146,8 @@ function renderPage(doc, factura, copia, qrBuffer) {
   const R      = PAGE_W - 40;
   const W      = R - L;
   const MID    = PAGE_W / 2;
-  // Safe bottom: leave room for footer (88px) + 20px buffer
-  const CONTENT_BOTTOM = PAGE_H - 108;
+  // Safe bottom: leave room for footer (105px) + 20px buffer
+  const CONTENT_BOTTOM = PAGE_H - 125;
 
   const emp    = factura.empresa || {};
   const cli    = factura.cliente  || {};
