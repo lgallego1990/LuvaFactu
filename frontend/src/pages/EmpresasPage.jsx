@@ -6,7 +6,7 @@ import useAuthStore from '../store/auth'
 
 const EMPTY = { razon_social: '', cuit: '', punto_venta: 1, condicion_iva: 'RI', domicilio: '', email: '', telefono: '', production: false, ingresos_brutos: '', fecha_inicio_actividades: '' }
 
-const inpStyle = { background: 'rgba(10,18,32,0.9)', border: '1px solid #253b54', color: '#c5d5ea', fontFamily: "'IBM Plex Sans', sans-serif" }
+const inpStyle = { background: 'rgba(10,18,32,0.9)', border: '1px solid #253b54', color: '#c5d5ea', fontFamily: "'DM Sans', sans-serif" }
 const inpCls   = 'w-full rounded-lg px-3 py-2 text-sm outline-none text-white'
 const focus    = e => { e.target.style.borderColor = '#2879ff'; e.target.style.boxShadow = '0 0 0 3px rgba(40,121,255,0.09)' }
 const blur     = e => { e.target.style.borderColor = '#253b54'; e.target.style.boxShadow = 'none' }
@@ -53,7 +53,7 @@ export default function EmpresasPage() {
     }
   }
 
-  if (isLoading) return <div className="p-8" style={{ color: '#2e4259', fontFamily: "'IBM Plex Sans', sans-serif" }}>Cargando...</div>
+  if (isLoading) return <div className="p-8" style={{ color: '#2e4259', fontFamily: "'DM Sans', sans-serif" }}>Cargando...</div>
 
   return (
     <div className="p-8">
@@ -71,10 +71,10 @@ export default function EmpresasPage() {
           <div key={e.id} className="rounded-xl p-5" style={{ background: '#080d18', border: '1px solid #162030' }}>
             <div className="flex items-start justify-between">
               <div>
-                <p style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: '14px', color: '#dde8f5' }}>{e.razon_social}</p>
-                <p style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '12px', marginTop: '4px', color: '#3a5570' }}>
-                  CUIT: <span style={{ fontFamily: "'IBM Plex Mono', monospace" }}>{e.cuit}</span>
-                  {' · '}PV: <span style={{ fontFamily: "'IBM Plex Mono', monospace" }}>{String(e.punto_venta).padStart(4, '0')}</span>
+                <p style={{ fontFamily: "'Instrument Sans', sans-serif", fontWeight: 700, fontSize: '14px', color: '#dde8f5' }}>{e.razon_social}</p>
+                <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '12px', marginTop: '4px', color: '#3a5570' }}>
+                  CUIT: <span style={{ fontFamily: "'JetBrains Mono', monospace" }}>{e.cuit}</span>
+                  {' · '}PV: <span style={{ fontFamily: "'JetBrains Mono', monospace" }}>{String(e.punto_venta).padStart(4, '0')}</span>
                   {' · '}{e.condicion_iva}
                 </p>
                 <div className="flex items-center gap-2 mt-3">
@@ -113,7 +113,7 @@ export default function EmpresasPage() {
                       background: 'rgba(40,121,255,0.07)',
                       borderRadius: '7px',
                       cursor: 'pointer',
-                      fontFamily: "'IBM Plex Sans', sans-serif",
+                      fontFamily: "'DM Sans', sans-serif",
                       transition: 'background 0.15s',
                     }}
                     onMouseEnter={e => e.currentTarget.style.background = 'rgba(40,121,255,0.12)'}
@@ -142,14 +142,14 @@ export default function EmpresasPage() {
             </div>
 
             {testRes[e.id] && (
-              <p style={{ marginTop: '10px', fontSize: '12px', fontFamily: "'IBM Plex Sans', sans-serif", color: testRes[e.id].ok ? '#34d399' : '#f87171' }}>
+              <p style={{ marginTop: '10px', fontSize: '12px', fontFamily: "'DM Sans', sans-serif", color: testRes[e.id].ok ? '#34d399' : '#f87171' }}>
                 {testRes[e.id].loading ? 'Probando conexión...' : testRes[e.id].msg}
               </p>
             )}
           </div>
         ))}
         {empresas.length === 0 && (
-          <div className="rounded-xl p-12 text-center" style={{ background: '#080d18', border: '1px solid #162030', color: '#2e4259', fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '13px' }}>
+          <div className="rounded-xl p-12 text-center" style={{ background: '#080d18', border: '1px solid #162030', color: '#2e4259', fontFamily: "'DM Sans', sans-serif", fontSize: '13px' }}>
             No hay empresas. Creá la primera.
           </div>
         )}
@@ -202,11 +202,11 @@ function EmpresaForm({ initial, onSave, loading, error }) {
         <Field label="Ingresos Brutos"><DarkInput value={d.ingresos_brutos||''} onChange={e => set('ingresos_brutos', e.target.value)} placeholder="Nro. IIBB" /></Field>
         <Field label="Inicio Actividades"><DarkInput type="date" value={d.fecha_inicio_actividades||''} onChange={e => set('fecha_inicio_actividades', e.target.value)} /></Field>
       </div>
-      <label className="flex items-center gap-2 text-sm cursor-pointer" style={{ color: '#4a6080', fontFamily: "'IBM Plex Sans', sans-serif" }}>
+      <label className="flex items-center gap-2 text-sm cursor-pointer" style={{ color: '#4a6080', fontFamily: "'DM Sans', sans-serif" }}>
         <input type="checkbox" checked={!!d.production} onChange={e => set('production', e.target.checked)} className="rounded" />
         Modo Producción
       </label>
-      {error && <p className="text-sm rounded-lg px-3 py-2" style={{ color: '#f87171', background: 'rgba(239,68,68,0.07)', border: '1px solid rgba(239,68,68,0.15)', fontFamily: "'IBM Plex Sans', sans-serif" }}>{error}</p>}
+      {error && <p className="text-sm rounded-lg px-3 py-2" style={{ color: '#f87171', background: 'rgba(239,68,68,0.07)', border: '1px solid rgba(239,68,68,0.15)', fontFamily: "'DM Sans', sans-serif" }}>{error}</p>}
       <button type="submit" disabled={loading} className="app-btn w-full justify-center py-2.5" style={{ opacity: loading ? 0.6 : 1 }}>
         {loading ? 'Guardando...' : 'Guardar'}
       </button>
@@ -233,13 +233,13 @@ function CertUploader({ empresaId, onDone }) {
   return (
     <div className="space-y-3">
       <Field label="Certificado (.crt)">
-        <input type="file" accept=".crt,.pem" ref={certRef} className="text-sm" style={{ color: '#8a9db8', fontFamily: "'IBM Plex Sans', sans-serif" }} />
+        <input type="file" accept=".crt,.pem" ref={certRef} className="text-sm" style={{ color: '#8a9db8', fontFamily: "'DM Sans', sans-serif" }} />
       </Field>
       <Field label="Clave privada (.key)">
-        <input type="file" accept=".key,.pem" ref={keyRef} className="text-sm" style={{ color: '#8a9db8', fontFamily: "'IBM Plex Sans', sans-serif" }} />
+        <input type="file" accept=".key,.pem" ref={keyRef} className="text-sm" style={{ color: '#8a9db8', fontFamily: "'DM Sans', sans-serif" }} />
       </Field>
-      {error  && <p className="text-sm" style={{ color: '#f87171', fontFamily: "'IBM Plex Sans', sans-serif" }}>{error}</p>}
-      {status && <p className="text-sm" style={{ color: '#34d399', fontFamily: "'IBM Plex Sans', sans-serif" }}>{status}</p>}
+      {error  && <p className="text-sm" style={{ color: '#f87171', fontFamily: "'DM Sans', sans-serif" }}>{error}</p>}
+      {status && <p className="text-sm" style={{ color: '#34d399', fontFamily: "'DM Sans', sans-serif" }}>{status}</p>}
       <button onClick={handleUpload} className="app-btn w-full justify-center py-2.5">
         Subir certificados
       </button>

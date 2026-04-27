@@ -54,7 +54,7 @@ export default function FacturasPage() {
     return f.clientes?.razon_social?.toLowerCase().includes(q) || String(f.nro_cbte).includes(q) || f.cae?.includes(q)
   })
 
-  if (isLoading) return <div className="p-8" style={{ color: '#2e4259', fontFamily: "'IBM Plex Sans', sans-serif" }}>Cargando...</div>
+  if (isLoading) return <div className="p-8" style={{ color: '#2e4259', fontFamily: "'DM Sans', sans-serif" }}>Cargando...</div>
 
   return (
     <div className="p-8">
@@ -114,31 +114,31 @@ export default function FacturasPage() {
                       background: tc.bg, border: `1px solid ${tc.border}`,
                       borderRadius: '6px', padding: '4px 8px',
                     }}>
-                      <span style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontWeight: 700, fontSize: '11px', color: tc.color, letterSpacing: '0.02em' }}>
+                      <span style={{ fontFamily: "'DM Sans', sans-serif", fontWeight: 700, fontSize: '11px', color: tc.color, letterSpacing: '0.02em' }}>
                         {f.tipo_cbte_key}
                       </span>
                       <span style={{ width: '1px', height: '10px', background: tc.border, flexShrink: 0 }} />
-                      <span style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontWeight: 700, fontSize: '10px', color: tc.color, opacity: 0.65, whiteSpace: 'nowrap' }}>
+                      <span style={{ fontFamily: "'DM Sans', sans-serif", fontWeight: 700, fontSize: '10px', color: tc.color, opacity: 0.65, whiteSpace: 'nowrap' }}>
                         {TIPO_NOMBRE[f.tipo_cbte_key] || f.tipo_cbte_key}
                       </span>
                     </div>
                   </td>
-                  <td style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '12px', color: '#8a9db8' }}>
+                  <td style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '12px', color: '#8a9db8' }}>
                     {fmtNro(f.punto_venta, f.nro_cbte)}
                   </td>
-                  <td style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '12px', color: '#4a6080' }}>
+                  <td style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '12px', color: '#4a6080' }}>
                     {dayjs(f.fecha).format('DD/MM/YYYY')}
                   </td>
-                  <td style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '12px', color: '#3a5570' }}>
+                  <td style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '12px', color: '#3a5570' }}>
                     {f.empresas?.razon_social || '—'}
                   </td>
-                  <td style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '13px', color: '#c5d5ea' }}>
+                  <td style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '13px', color: '#c5d5ea' }}>
                     {f.clientes?.razon_social || '—'}
                   </td>
-                  <td style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '12px', fontWeight: 500, color: '#dde8f5' }}>
+                  <td style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '12px', fontWeight: 500, color: '#dde8f5' }}>
                     $ {fmtMoney(f.importe_total)}
                   </td>
-                  <td style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '11px', color: '#3a5570' }}>
+                  <td style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '11px', color: '#3a5570' }}>
                     {f.cae || '—'}
                   </td>
                   <td style={{ textAlign: 'right' }}>
@@ -157,7 +157,7 @@ export default function FacturasPage() {
             })}
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={8} style={{ padding: '52px', textAlign: 'center', fontFamily: "'IBM Plex Sans', sans-serif", color: '#2e4259', fontSize: '13px' }}>
+                <td colSpan={8} style={{ padding: '52px', textAlign: 'center', fontFamily: "'DM Sans', sans-serif", color: '#2e4259', fontSize: '13px' }}>
                   No hay facturas
                 </td>
               </tr>

@@ -27,7 +27,7 @@ function DI({ value, onChange, type = 'text', placeholder, required, rows }) {
   const cls = 'w-full rounded-lg px-3 py-2 text-sm outline-none'
   const props = {
     className: cls,
-    style: { ...inpStyle, fontFamily: "'IBM Plex Sans', sans-serif" },
+    style: { ...inpStyle, fontFamily: "'DM Sans', sans-serif" },
     value, onChange, type, placeholder, required,
     onFocus: focus, onBlur: blur,
   }
@@ -53,7 +53,7 @@ export default function ClientesPage() {
     onSuccess:  () => qc.invalidateQueries(['clientes']),
   })
 
-  if (isLoading) return <div className="p-8" style={{ color: '#2e4259', fontFamily: "'IBM Plex Sans', sans-serif" }}>Cargando...</div>
+  if (isLoading) return <div className="p-8" style={{ color: '#2e4259', fontFamily: "'DM Sans', sans-serif" }}>Cargando...</div>
 
   return (
     <div className="p-8">
@@ -90,14 +90,14 @@ export default function ClientesPage() {
                 onMouseEnter={e => e.currentTarget.style.background = 'rgba(212,168,83,0.04)'}
                 onMouseLeave={e => e.currentTarget.style.background = i % 2 === 0 ? '#070a12' : '#05080f'}
               >
-                <td style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 600, fontSize: '13px', color: '#dde8f5' }}>{c.razon_social}</td>
-                <td style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '12px', color: '#8a9db8' }}>{c.cuit || c.dni || '—'}</td>
+                <td style={{ fontFamily: "'Instrument Sans', sans-serif", fontWeight: 600, fontSize: '13px', color: '#dde8f5' }}>{c.razon_social}</td>
+                <td style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '12px', color: '#8a9db8' }}>{c.cuit || c.dni || '—'}</td>
                 <td>
                   <span className="app-badge" style={{ background: '#080d18', color: '#4a6080', border: '1px solid #162030' }}>
                     {c.condicion_iva}
                   </span>
                 </td>
-                <td style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '12px', color: '#3a5570' }}>{c.email || '—'}</td>
+                <td style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '12px', color: '#3a5570' }}>{c.email || '—'}</td>
                 <td style={{ textAlign: 'right' }}>
                   <button onClick={() => setModal(c)}
                     style={{ color: '#2e4259', background: 'none', border: 'none', cursor: 'pointer', padding: '4px', transition: 'color 0.15s' }}
@@ -122,7 +122,7 @@ export default function ClientesPage() {
             ))}
             {clientes.length === 0 && (
               <tr>
-                <td colSpan={6} style={{ padding: '52px', textAlign: 'center', fontFamily: "'IBM Plex Sans', sans-serif", color: '#2e4259', fontSize: '13px' }}>
+                <td colSpan={6} style={{ padding: '52px', textAlign: 'center', fontFamily: "'DM Sans', sans-serif", color: '#2e4259', fontSize: '13px' }}>
                   No hay clientes
                 </td>
               </tr>
@@ -154,7 +154,7 @@ function ClienteForm({ initial, onSave, loading, error }) {
       <Field label="Condición IVA">
         <select value={d.condicion_iva} onChange={e => set('condicion_iva', e.target.value)}
           className="w-full rounded-lg px-3 py-2 text-sm outline-none"
-          style={{ ...inpStyle, fontFamily: "'IBM Plex Sans', sans-serif" }}
+          style={{ ...inpStyle, fontFamily: "'DM Sans', sans-serif" }}
           onFocus={focus} onBlur={blur}
         >
           {COND.map(v => <option key={v}>{v}</option>)}
@@ -166,7 +166,7 @@ function ClienteForm({ initial, onSave, loading, error }) {
         <Field label="Teléfono"><DI value={d.telefono||''} onChange={e => set('telefono', e.target.value)} /></Field>
       </div>
       <Field label="Notas"><DI value={d.notas||''} onChange={e => set('notas', e.target.value)} rows={2} /></Field>
-      {error && <p className="text-sm rounded-lg px-3 py-2" style={{ color: '#f87171', background: 'rgba(239,68,68,0.07)', border: '1px solid rgba(239,68,68,0.15)', fontFamily: "'IBM Plex Sans', sans-serif" }}>{error}</p>}
+      {error && <p className="text-sm rounded-lg px-3 py-2" style={{ color: '#f87171', background: 'rgba(239,68,68,0.07)', border: '1px solid rgba(239,68,68,0.15)', fontFamily: "'DM Sans', sans-serif" }}>{error}</p>}
       <button type="submit" disabled={loading} className="app-btn w-full justify-center py-2.5" style={{ opacity: loading ? 0.6 : 1 }}>
         {loading ? 'Guardando...' : 'Guardar'}
       </button>

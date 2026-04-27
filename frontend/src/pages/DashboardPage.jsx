@@ -129,7 +129,7 @@ function KpiCard({ icon: Icon, label, value, prev, color = '#2879ff', sparkData,
                 ? <TrendingUp  size={10} style={{ color: '#34d399' }} />
                 : <TrendingDown size={10} style={{ color: '#f87171' }} />}
               <span style={{
-                fontFamily: "'IBM Plex Mono', monospace", fontSize: '11px', fontWeight: 700,
+                fontFamily: "'JetBrains Mono', monospace", fontSize: '11px', fontWeight: 700,
                 color: up ? '#34d399' : '#f87171',
               }}>
                 {up ? '+' : ''}{delta.toFixed(1)}%
@@ -138,13 +138,13 @@ function KpiCard({ icon: Icon, label, value, prev, color = '#2879ff', sparkData,
           )}
         </div>
         <p style={{
-          fontFamily: "'IBM Plex Mono', monospace", fontWeight: 700, fontSize: '28px',
+          fontFamily: "'JetBrains Mono', monospace", fontWeight: 700, fontSize: '28px',
           color: '#e8f2fc', lineHeight: 1, marginBottom: '6px', letterSpacing: '-0.02em',
         }}>
           {display}
         </p>
         <p style={{
-          fontFamily: "'Outfit', sans-serif", fontSize: '10px', fontWeight: 600,
+          fontFamily: "'Instrument Sans', sans-serif", fontSize: '10px', fontWeight: 600,
           letterSpacing: '0.16em', textTransform: 'uppercase', color: '#2e4766',
         }}>
           {label}
@@ -176,10 +176,10 @@ function BarChart({ data }) {
           padding: '7px 12px', pointerEvents: 'none', zIndex: 10, whiteSpace: 'nowrap',
           boxShadow: '0 8px 24px rgba(0,0,0,0.4)',
         }}>
-          <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: '10px', color: '#607a94', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '2px' }}>
+          <p style={{ fontFamily: "'Instrument Sans', sans-serif", fontSize: '10px', color: '#607a94', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '2px' }}>
             {data[hovered]?.month}
           </p>
-          <p style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '14px', color: '#e8f2fc', fontWeight: 700 }}>
+          <p style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '14px', color: '#e8f2fc', fontWeight: 700 }}>
             {fmtMoneyFull(data[hovered]?.total)}
           </p>
         </div>
@@ -199,7 +199,7 @@ function BarChart({ data }) {
         {yTicks.map(({ y, val }) => (
           <g key={y}>
             <line x1={0} y1={y} x2={W - 40} y2={y} stroke="#1a2d42" strokeWidth="1" strokeDasharray="3,5" />
-            <text x={W - 36} y={y + 4} fill="#253b54" fontSize="10" fontFamily="'IBM Plex Mono', monospace" textAnchor="start">
+            <text x={W - 36} y={y + 4} fill="#253b54" fontSize="10" fontFamily="'JetBrains Mono', monospace" textAnchor="start">
               {fmtMoney(val).replace('$', '')}
             </text>
           </g>
@@ -224,7 +224,7 @@ function BarChart({ data }) {
               )}
               <text x={x + BAR_W / 2} y={H + 18} textAnchor="middle"
                 fill={isHov ? '#7ab4f5' : '#334d66'} fontSize="11"
-                fontFamily="'Outfit', sans-serif" fontWeight="600" letterSpacing="0.04em"
+                fontFamily="'Instrument Sans', sans-serif" fontWeight="600" letterSpacing="0.04em"
                 style={{ transition: 'fill 0.15s' }}>
                 {d.month}
               </text>
@@ -277,11 +277,11 @@ function DonutChart({ data }) {
           />
         ))}
         <text x={CX} y={CY - 9} textAnchor="middle" fill="#334d66"
-          fontSize="9" fontFamily="'Outfit', sans-serif" fontWeight="700" letterSpacing="0.18em">
+          fontSize="9" fontFamily="'Instrument Sans', sans-serif" fontWeight="700" letterSpacing="0.18em">
           TOTAL
         </text>
         <text x={CX} y={CY + 9} textAnchor="middle" fill="#c5d5ea"
-          fontSize="14" fontFamily="'IBM Plex Mono', monospace" fontWeight="700">
+          fontSize="14" fontFamily="'JetBrains Mono', monospace" fontWeight="700">
           {fmtMoney(total)}
         </text>
       </svg>
@@ -297,15 +297,15 @@ function DonutChart({ data }) {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
                 <div style={{ width: '7px', height: '7px', borderRadius: '2px', background: TIPO_COLORS[seg.key] || '#2879ff', flexShrink: 0 }} />
-                <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: '11px', fontWeight: 700, color: '#9ab2cc', letterSpacing: '0.04em' }}>
+                <span style={{ fontFamily: "'Instrument Sans', sans-serif", fontSize: '11px', fontWeight: 700, color: '#9ab2cc', letterSpacing: '0.04em' }}>
                   {seg.label}
                 </span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '10px', color: '#334d66' }}>
+                <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '10px', color: '#334d66' }}>
                   {seg.count}×
                 </span>
-                <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '10px', color: '#607a94' }}>
+                <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '10px', color: '#607a94' }}>
                   {(seg.frac * 100).toFixed(0)}%
                 </span>
               </div>
@@ -333,11 +333,11 @@ function Section({ title, subtitle, right, children }) {
     }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '20px' }}>
         <div>
-          <p style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: '14px', color: '#c5d5ea', letterSpacing: '-0.01em' }}>
+          <p style={{ fontFamily: "'Instrument Sans', sans-serif", fontWeight: 700, fontSize: '14px', color: '#c5d5ea', letterSpacing: '-0.01em' }}>
             {title}
           </p>
           {subtitle && (
-            <p style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '12px', color: '#2e4766', marginTop: '2px' }}>
+            <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '12px', color: '#2e4766', marginTop: '2px' }}>
               {subtitle}
             </p>
           )}
@@ -351,7 +351,7 @@ function Section({ title, subtitle, right, children }) {
 
 function Empty({ text = 'Sin datos aún' }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '32px 0', color: '#1e3150', fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '13px' }}>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '32px 0', color: '#1e3150', fontFamily: "'DM Sans', sans-serif", fontSize: '13px' }}>
       {text}
     </div>
   )
@@ -446,22 +446,22 @@ export default function DashboardPage() {
   const fechaHoy = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())
 
   if (isLoading) return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', color: '#253b54', fontFamily: "'Outfit', sans-serif", fontSize: '13px', letterSpacing: '0.1em' }}>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', color: '#253b54', fontFamily: "'Instrument Sans', sans-serif", fontSize: '13px', letterSpacing: '0.1em' }}>
       CARGANDO...
     </div>
   )
 
   return (
-    <div style={{ padding: '32px 36px', fontFamily: "'IBM Plex Sans', sans-serif", minHeight: '100vh', maxWidth: '1400px' }}>
+    <div style={{ padding: '32px 36px', fontFamily: "'DM Sans', sans-serif", minHeight: '100vh', maxWidth: '1400px' }}>
 
       {/* ── Header ── */}
       <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: '32px' }}>
         <div>
-          <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: '10px', fontWeight: 600, letterSpacing: '0.22em', textTransform: 'uppercase', color: '#1e3352', marginBottom: '8px' }}>
+          <p style={{ fontFamily: "'Instrument Sans', sans-serif", fontSize: '10px', fontWeight: 600, letterSpacing: '0.22em', textTransform: 'uppercase', color: '#1e3352', marginBottom: '8px' }}>
             {fechaHoy}
           </p>
           <h1 style={{
-            fontFamily: "'Outfit', sans-serif", fontWeight: 800, fontSize: '32px',
+            fontFamily: "'Instrument Sans', sans-serif", fontWeight: 800, fontSize: '32px',
             background: 'linear-gradient(120deg, #e8f2fc 0%, #4090ff 60%, #7ab4f5 100%)',
             WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
             backgroundClip: 'text', letterSpacing: '-0.03em', lineHeight: 1,
@@ -477,7 +477,7 @@ export default function DashboardPage() {
             style={{
               background: '#07101f', border: '1px solid #253b54', color: '#9ab2cc',
               borderRadius: '10px', padding: '9px 14px', fontSize: '13px',
-              fontFamily: "'IBM Plex Sans', sans-serif", outline: 'none', cursor: 'pointer',
+              fontFamily: "'DM Sans', sans-serif", outline: 'none', cursor: 'pointer',
               transition: 'border-color 0.15s',
             }}
             onFocus={e  => e.target.style.borderColor = '#2879ff'}
@@ -514,7 +514,7 @@ export default function DashboardPage() {
               background: 'rgba(40,121,255,0.08)', border: '1px solid rgba(40,121,255,0.18)',
               borderRadius: '8px', padding: '6px 12px',
             }}>
-              <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '13px', color: '#2879ff', fontWeight: 700 }}>
+              <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '13px', color: '#2879ff', fontWeight: 700 }}>
                 {fmtMoneyFull(barData.reduce((s, d) => s + d.total, 0))}
               </span>
             </div>
@@ -545,18 +545,18 @@ export default function DashboardPage() {
                 <div key={i}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-                      <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '10px', color: '#1e3352', fontWeight: 700, flexShrink: 0 }}>
+                      <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '10px', color: '#1e3352', fontWeight: 700, flexShrink: 0 }}>
                         {String(i + 1).padStart(2, '0')}
                       </span>
-                      <span style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '13px', color: '#9ab2cc', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '13px', color: '#9ab2cc', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {c.nombre}
                       </span>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0, marginLeft: '12px' }}>
-                      <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '11px', color: '#2e4766' }}>
+                      <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '11px', color: '#2e4766' }}>
                         {c.count} fact.
                       </span>
-                      <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '13px', color: '#e8f2fc', fontWeight: 700 }}>
+                      <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '13px', color: '#e8f2fc', fontWeight: 700 }}>
                         {fmtMoney(c.total)}
                       </span>
                     </div>
@@ -594,23 +594,23 @@ export default function DashboardPage() {
                     border: `1px solid ${TIPO_COLORS[f.tipo_cbte_key] || '#2879ff'}28`,
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                   }}>
-                    <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: '9px', fontWeight: 800, color: TIPO_COLORS[f.tipo_cbte_key] || '#2879ff', letterSpacing: '0.02em' }}>
+                    <span style={{ fontFamily: "'Instrument Sans', sans-serif", fontSize: '9px', fontWeight: 800, color: TIPO_COLORS[f.tipo_cbte_key] || '#2879ff', letterSpacing: '0.02em' }}>
                       {f.tipo_cbte_key}
                     </span>
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <p style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '12px', color: '#9ab2cc', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '12px', color: '#9ab2cc', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {f.clientes?.razon_social || '—'}
                     </p>
-                    <p style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '10px', color: '#253b54', marginTop: '1px' }}>
+                    <p style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '10px', color: '#253b54', marginTop: '1px' }}>
                       {fmtNro(f.punto_venta, f.nro_cbte)}
                     </p>
                   </div>
                   <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                    <p style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '13px', color: '#e8f2fc', fontWeight: 700 }}>
+                    <p style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '13px', color: '#e8f2fc', fontWeight: 700 }}>
                       {fmtMoney(f.importe_total)}
                     </p>
-                    <p style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '10px', color: '#1e3352', marginTop: '1px' }}>
+                    <p style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '10px', color: '#1e3352', marginTop: '1px' }}>
                       {dayjs(f.fecha).format('DD/MM/YY')}
                     </p>
                   </div>
@@ -642,10 +642,10 @@ export default function DashboardPage() {
                   <Building2 size={15} style={{ color: '#2879ff' }} />
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <p style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: '12px', color: '#c5d5ea', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <p style={{ fontFamily: "'Instrument Sans', sans-serif", fontWeight: 700, fontSize: '12px', color: '#c5d5ea', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {e.razon_social}
                   </p>
-                  <p style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '10px', color: '#253b54', marginTop: '2px' }}>
+                  <p style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '10px', color: '#253b54', marginTop: '2px' }}>
                     {e.cuit}
                   </p>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '8px' }}>
@@ -653,7 +653,7 @@ export default function DashboardPage() {
                       {e.tiene_certificados
                         ? <CheckCircle size={10} style={{ color: '#34d399' }} />
                         : <XCircle    size={10} style={{ color: '#f87171' }} />}
-                      <span style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '10px', color: e.tiene_certificados ? '#34d399' : '#f87171' }}>
+                      <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '10px', color: e.tiene_certificados ? '#34d399' : '#f87171' }}>
                         {e.tiene_certificados ? 'Certs OK' : 'Sin certs'}
                       </span>
                     </div>
@@ -664,7 +664,7 @@ export default function DashboardPage() {
                         background: e.production ? '#f87171' : '#fbbf24',
                         boxShadow: e.production ? '0 0 5px #f87171' : '0 0 5px #fbbf24',
                       }} />
-                      <span style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '10px', color: e.production ? '#f87171' : '#fbbf24' }}>
+                      <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '10px', color: e.production ? '#f87171' : '#fbbf24' }}>
                         {e.production ? 'Producción' : 'Homologación'}
                       </span>
                     </div>

@@ -7,7 +7,7 @@ import useAuthStore from '../store/auth'
 const IVA_OPTS = [0, 10.5, 21, 27]
 const EMPTY    = { empresa_id: '', descripcion: '', precio_unitario: '', alicuota_iva: 21, unidad: 'unid.' }
 
-const inpStyle = { background: 'rgba(10,18,32,0.9)', border: '1px solid #253b54', color: '#c5d5ea', fontFamily: "'IBM Plex Sans', sans-serif" }
+const inpStyle = { background: 'rgba(10,18,32,0.9)', border: '1px solid #253b54', color: '#c5d5ea', fontFamily: "'DM Sans', sans-serif" }
 const focus    = e => { e.target.style.borderColor = '#2879ff'; e.target.style.boxShadow = '0 0 0 3px rgba(40,121,255,0.09)' }
 const blur     = e => { e.target.style.borderColor = '#253b54'; e.target.style.boxShadow = 'none' }
 const inpCls   = 'w-full rounded-lg px-3 py-2 text-sm outline-none'
@@ -37,7 +37,7 @@ export default function ProductosPage() {
     onSuccess:  () => qc.invalidateQueries(['productos']),
   })
 
-  if (isLoading) return <div className="p-8" style={{ color: '#2e4259', fontFamily: "'IBM Plex Sans', sans-serif" }}>Cargando...</div>
+  if (isLoading) return <div className="p-8" style={{ color: '#2e4259', fontFamily: "'DM Sans', sans-serif" }}>Cargando...</div>
 
   return (
     <div className="p-8">
@@ -75,15 +75,15 @@ export default function ProductosPage() {
                 onMouseEnter={e => e.currentTarget.style.background = 'rgba(212,168,83,0.04)'}
                 onMouseLeave={e => e.currentTarget.style.background = i % 2 === 0 ? '#070a12' : '#05080f'}
               >
-                <td style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 600, fontSize: '13px', color: '#dde8f5' }}>{p.descripcion}</td>
-                <td style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '12px', color: '#3a5570' }}>{p.empresas?.razon_social || '—'}</td>
-                <td style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '12px', fontWeight: 500, color: '#dde8f5' }}>{fmtMoney(p.precio_unitario)}</td>
+                <td style={{ fontFamily: "'Instrument Sans', sans-serif", fontWeight: 600, fontSize: '13px', color: '#dde8f5' }}>{p.descripcion}</td>
+                <td style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '12px', color: '#3a5570' }}>{p.empresas?.razon_social || '—'}</td>
+                <td style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '12px', fontWeight: 500, color: '#dde8f5' }}>{fmtMoney(p.precio_unitario)}</td>
                 <td>
                   <span className="app-badge" style={{ background: 'rgba(40,121,255,0.08)', color: '#4090ff', border: '1px solid rgba(40,121,255,0.2)' }}>
                     {p.alicuota_iva}%
                   </span>
                 </td>
-                <td style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '12px', color: '#8a9db8' }}>{p.unidad}</td>
+                <td style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '12px', color: '#8a9db8' }}>{p.unidad}</td>
                 <td style={{ textAlign: 'right' }}>
                   <button onClick={() => setModal(p)}
                     style={{ color: '#2e4259', background: 'none', border: 'none', cursor: 'pointer', padding: '4px', transition: 'color 0.15s' }}
@@ -108,7 +108,7 @@ export default function ProductosPage() {
             ))}
             {productos.length === 0 && (
               <tr>
-                <td colSpan={7} style={{ padding: '52px', textAlign: 'center', fontFamily: "'IBM Plex Sans', sans-serif", color: '#2e4259', fontSize: '13px' }}>
+                <td colSpan={7} style={{ padding: '52px', textAlign: 'center', fontFamily: "'DM Sans', sans-serif", color: '#2e4259', fontSize: '13px' }}>
                   No hay productos ni servicios
                 </td>
               </tr>
@@ -154,7 +154,7 @@ function ProductoForm({ initial, empresas, onSave, loading, error }) {
       <Field label="Unidad">
         <input value={d.unidad||'unid.'} onChange={e => set('unidad', e.target.value)} className={inpCls} style={inpStyle} onFocus={focus} onBlur={blur} />
       </Field>
-      {error && <p className="text-sm rounded-lg px-3 py-2" style={{ color: '#f87171', background: 'rgba(239,68,68,0.07)', border: '1px solid rgba(239,68,68,0.15)', fontFamily: "'IBM Plex Sans', sans-serif" }}>{error}</p>}
+      {error && <p className="text-sm rounded-lg px-3 py-2" style={{ color: '#f87171', background: 'rgba(239,68,68,0.07)', border: '1px solid rgba(239,68,68,0.15)', fontFamily: "'DM Sans', sans-serif" }}>{error}</p>}
       <button type="submit" disabled={loading} className="app-btn w-full justify-center py-2.5" style={{ opacity: loading ? 0.6 : 1 }}>
         {loading ? 'Guardando...' : 'Guardar'}
       </button>

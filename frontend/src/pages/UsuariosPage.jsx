@@ -4,7 +4,7 @@ import { UserCog, UserPlus, ShieldCheck, User, Pencil, Trash2, X, Check } from '
 import api from '../lib/api'
 import useAuthStore from '../store/auth'
 
-const inpStyle = { background: 'rgba(10,18,32,0.9)', border: '1px solid #253b54', color: '#c5d5ea', fontFamily: "'IBM Plex Sans', sans-serif" }
+const inpStyle = { background: 'rgba(10,18,32,0.9)', border: '1px solid #253b54', color: '#c5d5ea', fontFamily: "'DM Sans', sans-serif" }
 const inpCls   = 'w-full rounded-lg px-3 py-2 text-sm outline-none'
 const focus    = e => { e.target.style.borderColor = '#2879ff'; e.target.style.boxShadow = '0 0 0 3px rgba(40,121,255,0.09)' }
 const blur     = e => { e.target.style.borderColor = '#253b54'; e.target.style.boxShadow = 'none' }
@@ -58,7 +58,7 @@ export default function UsuariosPage() {
 
   const startEdit = (u) => { setEditing(u.id); setEditEmail(u.email) }
 
-  if (isLoading) return <div className="p-8" style={{ color: '#2e4259', fontFamily: "'IBM Plex Sans', sans-serif" }}>Cargando...</div>
+  if (isLoading) return <div className="p-8" style={{ color: '#2e4259', fontFamily: "'DM Sans', sans-serif" }}>Cargando...</div>
 
   return (
     <div className="p-8">
@@ -73,7 +73,7 @@ export default function UsuariosPage() {
 
       {showInvite && (
         <div className="rounded-xl p-5 mb-5" style={{ background: '#080d18', border: '1px solid #162030' }}>
-          <h3 style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: '14px', color: '#dde8f5', marginBottom: '16px' }}>
+          <h3 style={{ fontFamily: "'Instrument Sans', sans-serif", fontWeight: 700, fontSize: '14px', color: '#dde8f5', marginBottom: '16px' }}>
             Invitar nuevo usuario
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -98,7 +98,7 @@ export default function UsuariosPage() {
             </div>
           </div>
           {inviteStatus && (
-            <p className="mt-2 text-sm" style={{ color: inviteStatus.startsWith('Error') ? '#f87171' : '#34d399', fontFamily: "'IBM Plex Sans', sans-serif" }}>
+            <p className="mt-2 text-sm" style={{ color: inviteStatus.startsWith('Error') ? '#f87171' : '#34d399', fontFamily: "'DM Sans', sans-serif" }}>
               {inviteStatus}
             </p>
           )}
@@ -158,7 +158,7 @@ export default function UsuariosPage() {
                         </button>
                       </div>
                     ) : (
-                      <span style={{ fontFamily: "'IBM Plex Sans', sans-serif", color: '#c5d5ea', fontSize: '13px' }}>
+                      <span style={{ fontFamily: "'DM Sans', sans-serif", color: '#c5d5ea', fontSize: '13px' }}>
                         {u.email}
                         {isMe && <span style={{ marginLeft: '8px', fontSize: '11px', color: '#2e4259' }}>(vos)</span>}
                       </span>
@@ -167,7 +167,7 @@ export default function UsuariosPage() {
 
                   <td><RoleBadge role={u.role} /></td>
 
-                  <td style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '12px', color: '#3a5570' }}>
+                  <td style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '12px', color: '#3a5570' }}>
                     {u.last_sign_in_at ? new Date(u.last_sign_in_at).toLocaleDateString('es-AR') : '—'}
                   </td>
 
@@ -204,15 +204,15 @@ export default function UsuariosPage() {
                       {!isMe && (
                         confirmDelete === u.id ? (
                           <div className="flex items-center gap-1">
-                            <span style={{ fontSize: '11px', color: '#f87171', fontFamily: "'IBM Plex Sans', sans-serif" }}>¿Confirmar?</span>
+                            <span style={{ fontSize: '11px', color: '#f87171', fontFamily: "'DM Sans', sans-serif" }}>¿Confirmar?</span>
                             <button
                               onClick={() => deleteUser.mutate(u.id)}
                               disabled={deleteUser.isPending}
-                              style={{ fontSize: '11px', padding: '4px 8px', borderRadius: '5px', background: 'rgba(239,68,68,0.12)', color: '#f87171', border: '1px solid rgba(239,68,68,0.25)', cursor: 'pointer', fontFamily: "'Outfit', sans-serif", fontWeight: 700 }}
+                              style={{ fontSize: '11px', padding: '4px 8px', borderRadius: '5px', background: 'rgba(239,68,68,0.12)', color: '#f87171', border: '1px solid rgba(239,68,68,0.25)', cursor: 'pointer', fontFamily: "'Instrument Sans', sans-serif", fontWeight: 700 }}
                             >Sí</button>
                             <button
                               onClick={() => setConfirmDelete(null)}
-                              style={{ fontSize: '11px', padding: '4px 8px', borderRadius: '5px', color: '#4a6080', border: '1px solid #162030', background: 'transparent', cursor: 'pointer', fontFamily: "'IBM Plex Sans', sans-serif" }}
+                              style={{ fontSize: '11px', padding: '4px 8px', borderRadius: '5px', color: '#4a6080', border: '1px solid #162030', background: 'transparent', cursor: 'pointer', fontFamily: "'DM Sans', sans-serif" }}
                             >No</button>
                           </div>
                         ) : (
@@ -239,7 +239,7 @@ export default function UsuariosPage() {
             })}
             {usuarios.length === 0 && (
               <tr>
-                <td colSpan={4} style={{ padding: '52px', textAlign: 'center', fontFamily: "'IBM Plex Sans', sans-serif", color: '#2e4259', fontSize: '13px' }}>
+                <td colSpan={4} style={{ padding: '52px', textAlign: 'center', fontFamily: "'DM Sans', sans-serif", color: '#2e4259', fontSize: '13px' }}>
                   No hay usuarios
                 </td>
               </tr>

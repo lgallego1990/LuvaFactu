@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import useAuthStore from '../store/auth'
 
 const STYLES = `
-  @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@300;400;500&family=IBM+Plex+Mono:wght@400&family=Cormorant:ital,wght@1,400&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&family=JetBrains+Mono:wght@400&family=Cormorant:ital,wght@1,400&display=swap');
 
   .lx-root {
     min-height: 100vh;
@@ -14,7 +14,7 @@ const STYLES = `
     position: relative;
     overflow: hidden;
     background: #04091a;
-    font-family: 'IBM Plex Sans', sans-serif;
+    font-family: 'DM Sans', sans-serif;
     -webkit-font-smoothing: antialiased;
   }
 
@@ -126,7 +126,7 @@ const STYLES = `
   }
 
   .lx-subtitle {
-    font-family: 'IBM Plex Sans', sans-serif;
+    font-family: 'DM Sans', sans-serif;
     font-size: 10.5px;
     font-weight: 400;
     color: rgba(255,255,255,0.32);
@@ -156,7 +156,7 @@ const STYLES = `
 
   .lx-label {
     display: block;
-    font-family: 'Outfit', sans-serif;
+    font-family: 'Instrument Sans', sans-serif;
     font-size: 10px;
     font-weight: 600;
     letter-spacing: 0.18em;
@@ -173,7 +173,7 @@ const STYLES = `
     border: 1px solid rgba(255,255,255,0.1);
     border-radius: 10px;
     padding: 13px 16px;
-    font-family: 'IBM Plex Sans', sans-serif;
+    font-family: 'DM Sans', sans-serif;
     font-size: 14px;
     color: #ffffff;
     outline: none;
@@ -219,7 +219,7 @@ const STYLES = `
     border-radius: 8px;
     padding: 10px 13px;
     animation: lx-up 0.3s ease forwards;
-    font-family: 'IBM Plex Sans', sans-serif;
+    font-family: 'DM Sans', sans-serif;
   }
 
   /* ── Botón ── */
@@ -235,7 +235,7 @@ const STYLES = `
     background: linear-gradient(135deg, #2879ff 0%, #0040cc 100%);
     border: none;
     border-radius: 10px;
-    font-family: 'Outfit', sans-serif;
+    font-family: 'Instrument Sans', sans-serif;
     font-size: 14px;
     font-weight: 700;
     letter-spacing: 0.05em;
@@ -282,7 +282,7 @@ const STYLES = `
     color: rgba(255,255,255,0.2);
     text-align: center;
     letter-spacing: 0.05em;
-    font-family: 'IBM Plex Sans', sans-serif;
+    font-family: 'DM Sans', sans-serif;
     opacity: 0;
     animation: lx-fade 0.6s ease 0.85s forwards;
   }
