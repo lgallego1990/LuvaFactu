@@ -49,12 +49,22 @@ async function emitir(req, res, next) {
     if (!items || items.length === 0) {
       return res.status(400).json({ error: 'La factura debe tener al menos un ítem' });
     }
+    if (items.length > 500) {
+      return res.status(400).json({ error: 'Máximo 500 ítems por comprobante' });
+    }
 
-    const fechaFactura = dayjs(fecha || dayjs().format('YYYY-MM-DD'));
-    if (fechaFactura.isAfter(dayjs(), 'day')) {
+    // Validar fechas de servicio obligatorias para concepto 2 (Servicios) y 3 (Ambos)
+    if ([2, 3].includes(Number(concepto)) && (!fch_serv_desde || !fch_serv_hasta || !fch_vto_pago)) {
+      return res.status(400).json({ error: 'Para servicios (concepto 2 o 3) son obligatorios: período desde, período hasta y vencimiento de pago' });
+    }
+
+    // Comparar fechas en zona horaria Argentina (UTC-3) para evitar rechazos erróneos en el límite de 5 días
+    const hoyAR = dayjs().utcOffset(-180).format('YYYY-MM-DD');
+    const fechaFactura = dayjs(fecha || hoyAR);
+    if (fechaFactura.isAfter(dayjs(hoyAR), 'day')) {
       return res.status(400).json({ error: 'La fecha de la factura no puede ser futura' });
     }
-    if (dayjs().diff(fechaFactura, 'day') > 5) {
+    if (dayjs(hoyAR).diff(fechaFactura, 'day') > 5) {
       return res.status(400).json({ error: 'La fecha de la factura no puede tener más de 5 días de antigüedad (límite AFIP)' });
     }
 
@@ -88,10 +98,8 @@ async function emitir(req, res, next) {
         cbte_asoc,
       }, nroCbte);
     } catch (e) {
-      return res.status(422).json({
-        error: e.message,
-        respuesta_arca: e.arcaResponse || null,
-      });
+      // No exponer la respuesta ARCA raw al cliente (contiene tokens internos)
+      return res.status(422).json({ error: e.message });
     }
 
     const cae_vto_iso = arcaResult.cae_vto
@@ -270,12 +278,6 @@ async function previewEmail(req, res, next) {
 
 async function enviarEmail(req, res, next) {
   try {
-    const { destinatario } = req.body;
-    if (!destinatario) return res.status(400).json({ error: 'Destinatario requerido' });
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(destinatario)) {
-      return res.status(400).json({ error: 'Email de destinatario inválido' });
-    }
-
     const { data: factura, error } = await supabase.from('facturas')
       .select('*, empresas(*), clientes(*), factura_items(*)')
       .eq('id', req.params.id).single();
@@ -285,7 +287,12 @@ async function enviarEmail(req, res, next) {
     factura.cliente = factura.clientes;
     factura.items   = factura.factura_items;
 
-    // Generar PDF en buffer
+    // Usar email del cliente en la BD — ignorar destinatario del request para evitar uso como relay
+    const destinatario = factura.clientes?.email;
+    if (!destinatario) {
+      return res.status(400).json({ error: 'El cliente no tiene email registrado. Actualizá los datos del cliente primero.' });
+    }
+
     const pdfBuffer = await pdfSvc.generarPDFBuffer(factura);
     await emailSvc.enviarFactura(destinatario, factura, pdfBuffer);
 

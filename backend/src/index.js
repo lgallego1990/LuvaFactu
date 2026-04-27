@@ -18,17 +18,19 @@ if (process.platform === 'win32') {
   }
 }
 
-const express = require('express');
-const cors = require('cors');
-const helmet = require('helmet');
-const morgan = require('morgan');
+const express   = require('express');
+const cors      = require('cors');
+const helmet    = require('helmet');
+const morgan    = require('morgan');
+const rateLimit = require('express-rate-limit');
 
 // Advertencias de configuración al arrancar
 if (!process.env.FRONTEND_URL || process.env.FRONTEND_URL === '*') {
-  console.warn('[WARN] FRONTEND_URL no está configurado — CORS abierto a todos los orígenes. Configurá FRONTEND_URL en producción.');
+  console.warn('[WARN] FRONTEND_URL no configurado — CORS abierto a todos los orígenes. Configurar en producción.');
 }
-if (!process.env.SUPABASE_JWT_SECRET) {
-  console.warn('[WARN] SUPABASE_JWT_SECRET no está configurado — usando verificación de token remota (más lenta). Agregá el JWT secret de Supabase al .env para verificación local.');
+if (process.env.NODE_ENV === 'production' && (!process.env.FRONTEND_URL || process.env.FRONTEND_URL === '*')) {
+  console.error('[FATAL] FRONTEND_URL no configurado en producción. Configurar antes de exponer al público.');
+  process.exit(1);
 }
 
 const app = express();
@@ -38,9 +40,40 @@ app.use(cors({
   origin: process.env.FRONTEND_URL || '*',
   credentials: true,
 }));
-app.use(morgan('combined'));
+
+// Morgan sin Authorization header para no loguear tokens JWT
+app.use(morgan(':method :url :status :res[content-length] - :response-time ms'));
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+// Rate limiting — límite general para todas las rutas autenticadas
+app.use('/api', rateLimit({
+  windowMs: 60_000,
+  max: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Demasiadas solicitudes. Esperá un momento y volvé a intentar.' },
+}));
+
+// Rate limiting estricto para emisión de facturas (llaman a AFIP y consumen CAE reales)
+app.use('/api/facturas', rateLimit({
+  windowMs: 60_000,
+  max: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Límite de emisiones alcanzado. Esperá un minuto.' },
+  skip: (req) => req.method === 'GET',  // solo limitar POST/PUT/DELETE
+}));
+
+// Rate limiting estricto para invitar usuarios
+app.use('/api/usuarios/invitar', rateLimit({
+  windowMs: 3_600_000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Límite de invitaciones alcanzado. Esperá una hora.' },
+}));
 
 app.get('/health', (_req, res) => res.json({ ok: true }));
 

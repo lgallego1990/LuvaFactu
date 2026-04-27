@@ -1,5 +1,11 @@
 const supabase = require('../utils/supabase');
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const validarUUID = (id, res) => {
+  if (!UUID_RE.test(id)) { res.status(400).json({ error: 'ID inválido' }); return false; }
+  return true;
+};
+
 async function listar(req, res, next) {
   try {
     let q = supabase.from('productos').select('*, empresas(id, razon_social)').eq('activo', true).order('descripcion').limit(2000);
@@ -13,6 +19,7 @@ async function listar(req, res, next) {
 
 async function obtener(req, res, next) {
   try {
+    if (!validarUUID(req.params.id, res)) return;
     const { data, error } = await supabase.from('productos').select('*, empresas(id, razon_social)').eq('id', req.params.id).single();
     if (error) return res.status(404).json({ error: 'Producto no encontrado' });
     res.json(data);
@@ -32,6 +39,7 @@ async function crear(req, res, next) {
 
 async function actualizar(req, res, next) {
   try {
+    if (!validarUUID(req.params.id, res)) return;
     const { empresa_id, descripcion, precio_unitario, alicuota_iva, unidad, activo } = req.body;
     const { data, error } = await supabase.from('productos')
       .update({ empresa_id: empresa_id || null, descripcion, precio_unitario, alicuota_iva, unidad, activo })
@@ -43,6 +51,7 @@ async function actualizar(req, res, next) {
 
 async function eliminar(req, res, next) {
   try {
+    if (!validarUUID(req.params.id, res)) return;
     const { error } = await supabase.from('productos').update({ activo: false }).eq('id', req.params.id);
     if (error) throw error;
     res.json({ ok: true });

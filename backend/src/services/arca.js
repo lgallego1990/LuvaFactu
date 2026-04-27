@@ -85,8 +85,8 @@ async function solicitarCAE(empresa, factura, nroCbte) {
     DocNro  = 0;
   }
 
-  // CondicionIVAReceptorId: 1=RI (Fact A), 5=CF (Fact B/C)
-  const CondicionIVAReceptorId = (factura.tipo_cbte_key === 'FA') ? 1 : 5;
+  // CondicionIVAReceptorId: 1=RI (Fact A y NC A), 5=CF (Fact B/C y NC B/C)
+  const CondicionIVAReceptorId = ['FA', 'NCA'].includes(factura.tipo_cbte_key) ? 1 : 5;
 
   // Monotributistas y Exentos emiten Factura C/NC C sin IVA desglosado.
   // Responsables Inscriptos emiten Factura A/B con IVA desglosado.
@@ -115,9 +115,11 @@ async function solicitarCAE(empresa, factura, nroCbte) {
     }
   }
 
-  // Construir array Iva primero con valores redondeados, filtrando alícuotas con importe 0
+  // Construir array Iva con valores redondeados.
+  // Filtrar por BaseImp (no por Importe) para incluir alícuota 0% en FA,
+  // lo que hace que sum(Iva.BaseImp) cuadre con ImpNeto y AFIP no rechace.
   const Iva = sinIVA ? [] : Object.entries(ivaMap)
-    .filter(([, val]) => val.Importe > 0.001)
+    .filter(([, val]) => parseFloat(val.BaseImp.toFixed(2)) > 0)
     .map(([alicuota, val]) => {
       const ivaId = IVA_ID[parseFloat(alicuota)];
       if (!ivaId) throw new Error(`Alícuota de IVA inválida: ${alicuota}. Valores válidos: 0, 10.5, 21, 27`);

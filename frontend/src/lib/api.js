@@ -74,8 +74,8 @@ const api = {
     URL.revokeObjectURL(url)
   },
 
-  sendEmail: (facturaId, destinatario) =>
-    request('POST', `/api/facturas/${facturaId}/enviar-email`, { destinatario }),
+  sendEmail: (facturaId) =>
+    request('POST', `/api/facturas/${facturaId}/enviar-email`, {}),
 
   previewEmail: (body, destinatario) =>
     request('POST', '/api/facturas/preview-email', { ...body, destinatario }),

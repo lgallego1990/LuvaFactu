@@ -266,10 +266,9 @@ export default function NuevaFacturaPage() {
   }
 
   const handleEnviarEmail = async () => {
-    if (!emailDest) return
     setEmailSending(true)
     try {
-      await api.sendEmail(resultado.factura.id, emailDest)
+      await api.sendEmail(resultado.factura.id)
       setEmailOk(true)
     } catch (e) {
       alert('Error enviando email: ' + e.message)
@@ -317,34 +316,36 @@ export default function NuevaFacturaPage() {
             <Row label="Total"    value={<span style={{ fontFamily: "'IBM Plex Mono', monospace", fontWeight: 600, color: '#dde8f5' }}>$ {fmtMoney(factura.importe_total)}</span>} />
           </div>
 
-          {!emailOk ? (
-            <div className="rounded-xl p-4 mb-5 text-left" style={{ background: 'rgba(5,8,15,0.8)', border: '1px solid #162030' }}>
-              <p style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 600, fontSize: '13px', color: '#dde8f5', marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Mail size={14} /> ¿Enviar por email?
-              </p>
-              <div className="flex gap-2">
-                <input
-                  type="email"
-                  value={emailDest}
-                  onChange={e => setEmailDest(e.target.value)}
-                  placeholder="correo@destinatario.com"
-                  className={`${inpCls} text-xs flex-1`}
-                  style={inp}
-                  onFocus={focus} onBlur={blur}
-                />
-                <button
-                  onClick={handleEnviarEmail}
-                  disabled={emailSending || !emailDest}
-                  className="app-btn"
-                  style={{ fontSize: '12px', padding: '8px 14px', opacity: (emailSending || !emailDest) ? 0.5 : 1 }}
-                >
-                  <Send size={12} /> {emailSending ? 'Enviando...' : 'Enviar'}
-                </button>
+          {resultado?.cliente?.email ? (
+            !emailOk ? (
+              <div className="rounded-xl p-4 mb-5 text-left" style={{ background: 'rgba(5,8,15,0.8)', border: '1px solid #162030' }}>
+                <p style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 600, fontSize: '13px', color: '#dde8f5', marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <Mail size={14} /> Enviar al cliente
+                </p>
+                <div className="flex items-center justify-between gap-3">
+                  <p style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '12px', color: '#7a9abc' }}>
+                    {resultado.cliente.email}
+                  </p>
+                  <button
+                    onClick={handleEnviarEmail}
+                    disabled={emailSending}
+                    className="app-btn"
+                    style={{ fontSize: '12px', padding: '8px 14px', opacity: emailSending ? 0.5 : 1, flexShrink: 0 }}
+                  >
+                    <Send size={12} /> {emailSending ? 'Enviando...' : 'Enviar'}
+                  </button>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="rounded-xl p-3 mb-5 text-center" style={{ background: 'rgba(52,211,153,0.07)', border: '1px solid rgba(52,211,153,0.2)' }}>
+                <p style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '13px', color: '#34d399' }}>✓ Email enviado a {resultado.cliente.email}</p>
+              </div>
+            )
           ) : (
-            <div className="rounded-xl p-3 mb-5 text-center" style={{ background: 'rgba(52,211,153,0.07)', border: '1px solid rgba(52,211,153,0.2)' }}>
-              <p style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '13px', color: '#34d399' }}>✓ Email enviado a {emailDest}</p>
+            <div className="rounded-xl p-3 mb-5 text-center" style={{ background: 'rgba(40,121,255,0.04)', border: '1px solid rgba(40,121,255,0.1)' }}>
+              <p style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '12px', color: '#526f90' }}>
+                El cliente no tiene email registrado — agregalo en la sección Clientes para poder enviarlo.
+              </p>
             </div>
           )}
 
