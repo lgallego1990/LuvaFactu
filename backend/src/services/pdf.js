@@ -35,9 +35,12 @@ async function generarQRAfip(factura) {
   const b64 = Buffer.from(JSON.stringify(data)).toString('base64');
   const url  = `https://serviciosweb.afip.gob.ar/genericos/comprobantes/cae.aspx?p=${b64}`;
   console.log('[QR] Generando QR AFIP, URL length:', url.length);
-  const buf = await QRCode.toBuffer(url, { width: 120, margin: 1, errorCorrectionLevel: 'M' });
-  console.log('[QR] OK — buffer size:', buf.length);
-  return buf;
+  // toDataURL retorna "data:image/png;base64,..." — extraemos el buffer PNG explícitamente
+  const dataUrl = await QRCode.toDataURL(url, { width: 120, margin: 1, errorCorrectionLevel: 'M' });
+  const pngBase64 = dataUrl.replace(/^data:image\/png;base64,/, '');
+  const pngBuffer = Buffer.from(pngBase64, 'base64');
+  console.log('[QR] OK — buffer size:', pngBuffer.length);
+  return pngBuffer;
 }
 
 const TIPO_NOMBRE = {
@@ -91,7 +94,13 @@ function drawFooter(doc, factura, L, R, W, MID, PAGE_H, qrBuffer) {
 
   // QR code oficial AFIP
   if (qrBuffer) {
-    doc.image(qrBuffer, L, yPie + 5, { width: 50, height: 50 });
+    try {
+      doc.image(qrBuffer, L, yPie + 5, { width: 50, height: 50 });
+    } catch (e) {
+      console.error('[QR] Error al insertar imagen en PDF:', e.message);
+      doc.rect(L, yPie + 5, 50, 50).stroke();
+      doc.font('Helvetica').fontSize(5.5).fillColor('#888888').text('QR', L + 17, yPie + 27);
+    }
   } else {
     doc.rect(L, yPie + 5, 50, 50).stroke();
     doc.font('Helvetica').fontSize(5.5).fillColor('#888888')
