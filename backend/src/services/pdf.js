@@ -1,7 +1,41 @@
 const PDFDocument = require('pdfkit');
+const QRCode      = require('qrcode');
 const dayjs       = require('dayjs');
 const path        = require('path');
 const fs          = require('fs');
+
+// Genera el QR oficial de AFIP según RG 4291 Anexo II
+async function generarQRAfip(factura) {
+  const cli = factura.cliente || {};
+  const emp = factura.empresa || {};
+
+  const cuitNum = cli.cuit ? Number(String(cli.cuit).replace(/\D/g, '')) : 0;
+  const dniNum  = cli.dni  ? Number(String(cli.dni ).replace(/\D/g, '')) : 0;
+  let tipoDocRec, nroDocRec;
+  if (cuitNum > 0)     { tipoDocRec = 80; nroDocRec = cuitNum; }
+  else if (dniNum > 0) { tipoDocRec = 96; nroDocRec = dniNum; }
+  else                 { tipoDocRec = 99; nroDocRec = 0; }
+
+  const data = {
+    ver:        1,
+    fecha:      factura.fecha || '',
+    cuit:       Number(String(emp.cuit || '').replace(/\D/g, '')),
+    ptoVta:     Number(factura.punto_venta),
+    tipoCmp:    Number(factura.tipo_cbte),
+    nroCmp:     Number(factura.nro_cbte),
+    importe:    Number(Number(factura.importe_total).toFixed(2)),
+    moneda:     'PES',
+    ctz:        1,
+    tipoDocRec,
+    nroDocRec,
+    tipoCodAut: 'E',
+    codAut:     Number(factura.cae),
+  };
+
+  const b64 = Buffer.from(JSON.stringify(data)).toString('base64');
+  const url  = `https://serviciosweb.afip.gob.ar/genericos/comprobantes/cae.aspx?p=${b64}`;
+  return QRCode.toBuffer(url, { width: 120, margin: 1, errorCorrectionLevel: 'M' });
+}
 
 const TIPO_NOMBRE = {
   FA:  'FACTURA',        FB:  'FACTURA',        FC:  'FACTURA',
@@ -47,15 +81,19 @@ function drawTableHeader(doc, C, y) {
   return y + 14;
 }
 
-function drawFooter(doc, factura, L, R, W, MID, PAGE_H) {
+function drawFooter(doc, factura, L, R, W, MID, PAGE_H, qrBuffer) {
   const yPie = PAGE_H - 88;
   doc.lineWidth(1).strokeColor('#000000');
   doc.moveTo(L, yPie).lineTo(R, yPie).stroke();
 
-  // QR placeholder
-  doc.rect(L, yPie + 5, 50, 50).stroke();
-  doc.font('Helvetica').fontSize(5.5).fillColor('#888888')
-     .text('QR', L + 17, yPie + 27);
+  // QR code oficial AFIP
+  if (qrBuffer) {
+    doc.image(qrBuffer, L, yPie + 5, { width: 50, height: 50 });
+  } else {
+    doc.rect(L, yPie + 5, 50, 50).stroke();
+    doc.font('Helvetica').fontSize(5.5).fillColor('#888888')
+       .text('QR', L + 17, yPie + 27);
+  }
 
   // ARCA label
   doc.font('Helvetica-Bold').fontSize(8.5).fillColor('#000000')
@@ -79,7 +117,7 @@ function drawFooter(doc, factura, L, R, W, MID, PAGE_H) {
      );
 }
 
-function renderPage(doc, factura, copia) {
+function renderPage(doc, factura, copia, qrBuffer) {
   const PAGE_W = doc.page.width;
   const PAGE_H = doc.page.height;
   const L      = 40;
@@ -227,7 +265,7 @@ function renderPage(doc, factura, copia) {
 
     // Salto de página si el renglón no entra
     if (yItem + rowH > CONTENT_BOTTOM) {
-      drawFooter(doc, factura, L, R, W, MID, PAGE_H);
+      drawFooter(doc, factura, L, R, W, MID, PAGE_H, qrBuffer);
       doc.addPage();
       drawWatermark(doc, PAGE_W, PAGE_H);
       doc.font('Helvetica-Bold').fontSize(10).fillColor('#000000')
@@ -261,7 +299,7 @@ function renderPage(doc, factura, copia) {
   // ── TOTALES ──────────────────────────────────────────────────
   // Salto de página si totales + mínimo de espacio no entran
   if (yItem + 8 + 65 > CONTENT_BOTTOM) {
-    drawFooter(doc, factura, L, R, W, MID, PAGE_H);
+    drawFooter(doc, factura, L, R, W, MID, PAGE_H, qrBuffer);
     doc.addPage();
     drawWatermark(doc, PAGE_W, PAGE_H);
     doc.font('Helvetica-Bold').fontSize(10).fillColor('#000000')
@@ -305,7 +343,7 @@ function renderPage(doc, factura, copia) {
     // Salto de página si las obs no entran
     const obsH = doc.font('Helvetica').fontSize(8).heightOfString(obsText, { width: W });
     if (yTot + 11 + obsH > CONTENT_BOTTOM) {
-      drawFooter(doc, factura, L, R, W, MID, PAGE_H);
+      drawFooter(doc, factura, L, R, W, MID, PAGE_H, qrBuffer);
       doc.addPage();
       drawWatermark(doc, PAGE_W, PAGE_H);
       doc.font('Helvetica-Bold').fontSize(10).fillColor('#000000')
@@ -324,7 +362,9 @@ function renderPage(doc, factura, copia) {
   drawFooter(doc, factura, L, R, W, MID, PAGE_H);
 }
 
-function generarPDF(factura, res) {
+async function generarPDF(factura, res) {
+  const qrBuffer = await generarQRAfip(factura).catch(() => null);
+
   const doc = new PDFDocument({ size: 'A4', margin: 0, autoFirstPage: false });
 
   const nroFmt   = String(factura.nro_cbte).padStart(8, '0');
@@ -337,13 +377,15 @@ function generarPDF(factura, res) {
 
   for (const copia of COPIAS) {
     doc.addPage();
-    renderPage(doc, factura, copia);
+    renderPage(doc, factura, copia, qrBuffer);
   }
 
   doc.end();
 }
 
-function generarPDFBuffer(factura) {
+async function generarPDFBuffer(factura) {
+  const qrBuffer = await generarQRAfip(factura).catch(() => null);
+
   return new Promise((resolve, reject) => {
     const doc    = new PDFDocument({ size: 'A4', margin: 0, autoFirstPage: false });
     const chunks = [];
@@ -353,7 +395,7 @@ function generarPDFBuffer(factura) {
 
     for (const copia of COPIAS) {
       doc.addPage();
-      renderPage(doc, factura, copia);
+      renderPage(doc, factura, copia, qrBuffer);
     }
 
     doc.end();
