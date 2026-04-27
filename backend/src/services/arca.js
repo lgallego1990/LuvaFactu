@@ -209,11 +209,18 @@ async function solicitarCAE(empresa, factura, nroCbte) {
 
   if (detResp.Resultado !== 'A') {
     console.error('ARCA rechazo — respuesta completa:', JSON.stringify(response, null, 2));
-    const obsArr = detResp.Observaciones?.Obs;
-    const obs = Array.isArray(obsArr)
-      ? obsArr.map(o => `${o.Code}: ${o.Msg}`).join(' | ')
-      : obsArr ? `${obsArr.Code}: ${obsArr.Msg}` : 'Sin detalle';
-    throw Object.assign(new Error(`ARCA rechazó el comprobante: ${obs}`), { arcaResponse: response });
+
+    // AFIP puede devolver errores en Observaciones.Obs y/o en Errores.Err
+    const toArr = v => Array.isArray(v) ? v : v ? [v] : [];
+    const issues = [
+      ...toArr(detResp.Observaciones?.Obs),
+      ...toArr(detResp.Errores?.Err),
+      ...toArr(cabResp?.Errores?.Err),
+    ];
+    const msg = issues.length > 0
+      ? issues.map(o => `${o.Code}: ${o.Msg}`).join(' | ')
+      : 'Sin detalle';
+    throw Object.assign(new Error(`ARCA rechazó el comprobante: ${msg}`), { arcaResponse: response });
   }
 
   return {
