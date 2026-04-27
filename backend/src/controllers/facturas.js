@@ -58,8 +58,8 @@ async function emitir(req, res, next) {
       return res.status(400).json({ error: 'Para servicios (concepto 2 o 3) son obligatorios: período desde, período hasta y vencimiento de pago' });
     }
 
-    // Comparar fechas en zona horaria Argentina (UTC-3) para evitar rechazos erróneos en el límite de 5 días
-    const hoyAR = dayjs().utcOffset(-180).format('YYYY-MM-DD');
+    // Comparar fechas en zona horaria Argentina (UTC-3)
+    const hoyAR = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
     const fechaFactura = dayjs(fecha || hoyAR);
     if (fechaFactura.isAfter(dayjs(hoyAR), 'day')) {
       return res.status(400).json({ error: 'La fecha de la factura no puede ser futura' });
