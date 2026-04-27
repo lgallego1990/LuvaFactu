@@ -19,7 +19,7 @@ const COND  = [
 ]
 const EMPTY = { razon_social: '', cuit: '', dni: '', condicion_iva: 'Consumidor Final', domicilio: '', email: '', telefono: '', notas: '' }
 
-const inpStyle = { background: var(--surface-input), border: '1px solid #253b54', color: var(--text-2) }
+const inpStyle = { background: 'var(--surface-input)', border: '1px solid #253b54', color: 'var(--text-2)' }
 const focus    = e => { e.target.style.borderColor = '#2879ff'; e.target.style.boxShadow = '0 0 0 3px rgba(40,121,255,0.09)' }
 const blur     = e => { e.target.style.borderColor = '#253b54'; e.target.style.boxShadow = 'none' }
 
