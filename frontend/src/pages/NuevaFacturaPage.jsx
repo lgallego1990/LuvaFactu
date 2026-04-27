@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus, Trash2, ArrowLeft, CheckCircle, Download, Mail, Eye, Send, FileSearch } from 'lucide-react'
@@ -128,6 +128,103 @@ function Modal({ children, onClose }) {
       <div className="w-full max-w-md rounded-2xl p-6" style={{ background: '#080d18', border: '1px solid #162030', boxShadow: '0 32px 72px rgba(0,0,0,0.6)' }}>
         {children}
       </div>
+    </div>
+  )
+}
+
+// ── Selector de cliente con búsqueda ─────────────────────────
+function ClienteCombobox({ clientes, value, onChange, disabled }) {
+  const [open, setOpen]       = useState(false)
+  const [search, setSearch]   = useState('')
+  const ref                   = useRef(null)
+  const inputRef              = useRef(null)
+
+  const selected = clientes.find(c => c.id === value)
+
+  const filtered = search.trim()
+    ? clientes.filter(c =>
+        c.razon_social?.toLowerCase().includes(search.toLowerCase()) ||
+        c.cuit?.includes(search) ||
+        c.dni?.includes(search)
+      )
+    : clientes
+
+  // Cerrar al hacer click afuera
+  useEffect(() => {
+    const handler = e => { if (ref.current && !ref.current.contains(e.target)) setOpen(false) }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [])
+
+  const handleSelect = (cliente) => {
+    onChange(cliente)
+    setSearch('')
+    setOpen(false)
+  }
+
+  const handleInputChange = (e) => {
+    setSearch(e.target.value)
+    if (!open) setOpen(true)
+    if (e.target.value === '') onChange(null)
+  }
+
+  const handleFocus = () => {
+    setOpen(true)
+    setSearch('')
+  }
+
+  return (
+    <div ref={ref} style={{ position: 'relative', flex: 1 }}>
+      <input
+        ref={inputRef}
+        type="text"
+        value={open ? search : (selected ? `${selected.razon_social}${selected.cuit ? ` (${selected.cuit})` : ''}` : '')}
+        onChange={handleInputChange}
+        onFocus={handleFocus}
+        placeholder="Buscar cliente por nombre, CUIT o DNI..."
+        className={`${inpCls} w-full`}
+        style={{ ...inp, paddingRight: '28px' }}
+        autoComplete="off"
+      />
+      {/* Chevron */}
+      <span style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', color: '#526f90', pointerEvents: 'none', fontSize: '10px' }}>▾</span>
+
+      {open && (
+        <div style={{
+          position: 'absolute', top: 'calc(100% + 4px)', left: 0, right: 0, zIndex: 100,
+          background: '#0a1428', border: '1px solid rgba(40,121,255,0.25)',
+          borderRadius: '8px', maxHeight: '240px', overflowY: 'auto',
+          boxShadow: '0 12px 32px rgba(0,0,0,0.5)',
+        }}>
+          {filtered.length === 0 ? (
+            <div style={{ padding: '12px 14px', fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '12px', color: '#526f90' }}>
+              Sin resultados
+            </div>
+          ) : filtered.map(c => (
+            <div
+              key={c.id}
+              onMouseDown={() => handleSelect(c)}
+              style={{
+                padding: '10px 14px', cursor: 'pointer',
+                background: c.id === value ? 'rgba(40,121,255,0.12)' : 'transparent',
+                borderBottom: '1px solid rgba(40,121,255,0.06)',
+                transition: 'background 0.1s',
+              }}
+              onMouseEnter={e => e.currentTarget.style.background = 'rgba(40,121,255,0.08)'}
+              onMouseLeave={e => e.currentTarget.style.background = c.id === value ? 'rgba(40,121,255,0.12)' : 'transparent'}
+            >
+              <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '13px', color: '#c5d5ea' }}>
+                {c.razon_social}
+              </div>
+              {(c.cuit || c.dni) && (
+                <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '11px', color: '#526f90', marginTop: '2px' }}>
+                  {c.cuit || c.dni} · {c.condicion_iva}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
@@ -686,22 +783,15 @@ export default function NuevaFacturaPage() {
         <Section title="Receptor">
           <Field label="Cliente *">
             <div className="flex gap-2">
-              <select
-                required={!showNuevoCliente}
+              <ClienteCombobox
+                clientes={clientes}
                 value={clienteId}
-                onChange={e => {
+                onChange={cli => {
                   setShowNuevoCliente(false)
-                  setClienteId(e.target.value)
-                  const cli = clientes.find(c => c.id === e.target.value)
+                  setClienteId(cli?.id || '')
                   if (cli?.email) setEmailDest(cli.email)
                 }}
-                className={`${inpCls} flex-1`}
-                style={inp}
-                onFocus={focus} onBlur={blur}
-              >
-                <option value="">Seleccionar cliente...</option>
-                {clientes.map(c => <option key={c.id} value={c.id}>{c.razon_social}{c.cuit ? ` (${c.cuit})` : ''}</option>)}
-              </select>
+              />
               <button
                 type="button"
                 onClick={() => { setShowNuevoCliente(s => !s); setClienteId('') }}
