@@ -12,6 +12,21 @@ const IVA_ID = {
   0: 3, 10.5: 4, 21: 5, 27: 6,
 };
 
+// Condición IVA del receptor (texto) → CondicionIVAReceptorId AFIP (RG 5616)
+const CONDICION_IVA_RECEPTOR_ID = {
+  'IVA Responsable Inscripto':                         1,
+  'IVA Sujeto Exento':                                 4,
+  'Consumidor Final':                                  5,
+  'Responsable Monotributo':                           6,
+  'Sujeto No Categorizado':                            7,
+  'Proveedor del Exterior':                            8,
+  'Cliente del Exterior':                              9,
+  'IVA Liberado - Ley N° 19.640':                     10,
+  'Monotributista Social':                             11,
+  'IVA No Alcanzado':                                  15,
+  'Monotributista Trabajador Independiente Promovido': 14,
+};
+
 function buildConfig(empresa) {
   return {
     certPath: path.join(CERTS_PATH, `${empresa.id}.crt`),
@@ -85,8 +100,11 @@ async function solicitarCAE(empresa, factura, nroCbte) {
     DocNro  = 0;
   }
 
-  // CondicionIVAReceptorId: 1=RI (Fact A y NC A), 5=CF (Fact B/C y NC B/C)
-  const CondicionIVAReceptorId = ['FA', 'NCA'].includes(factura.tipo_cbte_key) ? 1 : 5;
+  // CondicionIVAReceptorId: derivado de la condición IVA real del cliente (RG 5616 obligatorio desde 01/06/2026)
+  // Fallback al tipo de comprobante si la condición no está registrada
+  const CondicionIVAReceptorId =
+    CONDICION_IVA_RECEPTOR_ID[factura.cliente.condicion_iva] ||
+    (['FA', 'NCA'].includes(factura.tipo_cbte_key) ? 1 : 5);
 
   // Monotributistas y Exentos emiten Factura C/NC C sin IVA desglosado.
   // Responsables Inscriptos emiten Factura A/B con IVA desglosado.

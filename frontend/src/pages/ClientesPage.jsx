@@ -17,7 +17,7 @@ const COND  = [
   'IVA No Alcanzado',
   'Monotributista Trabajador Independiente Promovido',
 ]
-const EMPTY = { razon_social: '', cuit: '', dni: '', condicion_iva: 'CF', domicilio: '', email: '', telefono: '', notas: '' }
+const EMPTY = { razon_social: '', cuit: '', dni: '', condicion_iva: 'Consumidor Final', domicilio: '', email: '', telefono: '', notas: '' }
 
 const inpStyle = { background: 'rgba(10,18,32,0.9)', border: '1px solid #253b54', color: '#c5d5ea' }
 const focus    = e => { e.target.style.borderColor = '#2879ff'; e.target.style.boxShadow = '0 0 0 3px rgba(40,121,255,0.09)' }
