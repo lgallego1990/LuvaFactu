@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { TrendingUp, TrendingDown, FileText, DollarSign, Users, Building2, CheckCircle, XCircle } from 'lucide-react'
 import api from '../lib/api'
 import dayjs from 'dayjs'
+import useAuthStore from '../store/auth'
 
 // ── Formatters ──────────────────────────────────────────────────────────────
 function fmtMoney(n) {
@@ -357,9 +358,26 @@ function Empty({ text = 'Sin datos aún' }) {
   )
 }
 
+function getGreeting(hour) {
+  if (hour < 12) return 'Buenos días'
+  if (hour < 19) return 'Buenas tardes'
+  return 'Buenas noches'
+}
+
+function displayName(user) {
+  if (user?.user_metadata?.full_name) return user.user_metadata.full_name.split(' ')[0]
+  if (user?.email) {
+    const local = user.email.split('@')[0]
+    const parts = local.split(/[._-]/)
+    return parts[0].charAt(0).toUpperCase() + parts[0].slice(1)
+  }
+  return 'usuario'
+}
+
 // ── Dashboard ────────────────────────────────────────────────────────────────
 export default function DashboardPage() {
-  const now = dayjs()
+  const now  = dayjs()
+  const user = useAuthStore(s => s.user)
   const [empresaFiltro, setEmpresaFiltro] = useState('')
 
   const { data: facturas = [], isLoading } = useQuery({
@@ -457,11 +475,19 @@ export default function DashboardPage() {
       {/* ── Header ── */}
       <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: '32px' }}>
         <div>
-          <p style={{ fontFamily: "'Instrument Sans', sans-serif", fontSize: '10px', fontWeight: 600, letterSpacing: '0.22em', textTransform: 'uppercase', color: '#1e3352', marginBottom: '8px' }}>
+          <p style={{ fontFamily: "'Instrument Sans', sans-serif", fontSize: '10px', fontWeight: 600, letterSpacing: '0.22em', textTransform: 'uppercase', color: 'var(--text-5)', marginBottom: '8px' }}>
             {fechaHoy}
           </p>
+          {/* Saludo personalizado */}
+          <p style={{
+            fontFamily: "'DM Sans', sans-serif", fontSize: '14px', fontWeight: 400,
+            color: 'var(--text-4)', marginBottom: '4px', letterSpacing: '0.01em',
+          }}>
+            {getGreeting(now.hour())},{' '}
+            <span style={{ color: 'var(--text-3)', fontWeight: 500 }}>{displayName(user)}</span>
+          </p>
           <h1 style={{
-            fontFamily: "'Instrument Sans', sans-serif", fontWeight: 800, fontSize: '32px',
+            fontFamily: "'Instrument Sans', sans-serif", fontWeight: 800, fontSize: '30px',
             background: 'linear-gradient(120deg, #e8f2fc 0%, #4090ff 60%, #7ab4f5 100%)',
             WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
             backgroundClip: 'text', letterSpacing: '-0.03em', lineHeight: 1,
