@@ -165,7 +165,8 @@ function ClienteCombobox({ clientes, value, onChange }) {
   const openDropdown = () => {
     if (inputRef.current) {
       const r = inputRef.current.getBoundingClientRect()
-      setPos({ top: r.bottom + window.scrollY + 4, left: r.left + window.scrollX, width: r.width })
+      // position:fixed es relativo al viewport — NO sumar scrollY/scrollX
+      setPos({ top: r.bottom + 4, left: r.left, width: r.width })
     }
     setOpen(true)
     setSearch('')
