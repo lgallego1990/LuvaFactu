@@ -134,120 +134,71 @@ function Modal({ children, onClose }) {
 
 // ── Selector de cliente con búsqueda ─────────────────────────
 function ClienteCombobox({ clientes, value, onChange }) {
-  const [open, setOpen]         = useState(false)
-  const [search, setSearch]     = useState('')
-  const [pos, setPos]           = useState({ top: 0, left: 0, width: 0 })
-  const inputRef                = useRef(null)
-  const listRef                 = useRef(null)
+  const [open, setOpen]   = useState(false)
+  const [search, setSearch] = useState('')
+  const wrapRef           = useRef(null)
 
   const selected = clientes.find(c => c.id === value)
 
   const filtered = search.trim()
     ? clientes.filter(c =>
         c.razon_social?.toLowerCase().includes(search.toLowerCase()) ||
-        c.cuit?.includes(search) ||
-        c.dni?.includes(search)
+        (c.cuit || '').includes(search) ||
+        (c.dni  || '').includes(search)
       )
     : clientes
 
-  // Cerrar al click afuera (tanto del input como del listado)
   useEffect(() => {
-    const handler = e => {
-      if (
-        inputRef.current && !inputRef.current.contains(e.target) &&
-        listRef.current  && !listRef.current.contains(e.target)
-      ) setOpen(false)
-    }
-    document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
+    const close = e => { if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false) }
+    document.addEventListener('mousedown', close)
+    return () => document.removeEventListener('mousedown', close)
   }, [])
 
-  const openDropdown = () => {
-    if (inputRef.current) {
-      const r = inputRef.current.getBoundingClientRect()
-      // position:fixed es relativo al viewport — NO sumar scrollY/scrollX
-      setPos({ top: r.bottom + 4, left: r.left, width: r.width })
-    }
-    setOpen(true)
-    setSearch('')
-  }
-
-  const handleSelect = (cliente) => {
-    onChange(cliente)
-    setSearch('')
-    setOpen(false)
-  }
-
-  const handleChange = (e) => {
-    setSearch(e.target.value)
-    if (!open) openDropdown()
-    if (e.target.value === '') onChange(null)
-  }
-
-  const displayValue = open
-    ? search
-    : selected ? `${selected.razon_social}${selected.cuit ? ` (${selected.cuit})` : ''}` : ''
+  const handleSelect = c => { onChange(c); setSearch(''); setOpen(false) }
 
   return (
-    <div style={{ position: 'relative', flex: 1 }}>
+    <div ref={wrapRef} style={{ position: 'relative', flex: 1 }}>
       <input
-        ref={inputRef}
         type="text"
-        value={displayValue}
-        onChange={handleChange}
-        onFocus={openDropdown}
-        placeholder="Buscar cliente por nombre, CUIT o DNI..."
+        value={open ? search : (selected ? `${selected.razon_social}${selected.cuit ? ` (${selected.cuit})` : ''}` : '')}
+        onChange={e => { setSearch(e.target.value); setOpen(true); if (!e.target.value) onChange(null) }}
+        onFocus={() => { setSearch(''); setOpen(true) }}
+        placeholder="Buscar por nombre, CUIT o DNI..."
         className={`${inpCls} w-full`}
         style={{ ...inp, paddingRight: '28px' }}
         autoComplete="off"
       />
-      <span style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', color: '#526f90', pointerEvents: 'none', fontSize: '10px' }}>▾</span>
+      <span style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', color: '#526f90', pointerEvents: 'none', fontSize: '11px' }}>▾</span>
 
-      {/* Dropdown con position:fixed para escapar de cualquier stacking context */}
       {open && (
-        <div
-          ref={listRef}
-          style={{
-            position: 'fixed',
-            top:   pos.top,
-            left:  pos.left,
-            width: pos.width,
-            zIndex: 9999,
-            background: '#070e20',
-            border: '1px solid rgba(40,121,255,0.28)',
-            borderRadius: '8px',
-            maxHeight: '240px',
-            overflowY: 'auto',
-            boxShadow: '0 16px 40px rgba(0,0,0,0.65)',
-          }}
-        >
-          {filtered.length === 0 ? (
-            <div style={{ padding: '12px 14px', fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '12px', color: '#526f90' }}>
-              Sin resultados
-            </div>
-          ) : filtered.map(c => (
-            <div
-              key={c.id}
-              onMouseDown={() => handleSelect(c)}
-              style={{
-                padding: '10px 14px', cursor: 'pointer',
-                background: c.id === value ? 'rgba(40,121,255,0.14)' : 'transparent',
-                borderBottom: '1px solid rgba(40,121,255,0.06)',
-                transition: 'background 0.1s',
-              }}
-              onMouseEnter={e => e.currentTarget.style.background = 'rgba(40,121,255,0.09)'}
-              onMouseLeave={e => e.currentTarget.style.background = c.id === value ? 'rgba(40,121,255,0.14)' : 'transparent'}
-            >
-              <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '13px', color: '#c5d5ea' }}>
-                {c.razon_social}
+        <div style={{
+          position: 'absolute', top: 'calc(100% + 3px)', left: 0, right: 0,
+          zIndex: 50,
+          background: '#070d1e',
+          border: '1px solid rgba(40,121,255,0.28)',
+          borderRadius: '8px',
+          maxHeight: '220px', overflowY: 'auto',
+          boxShadow: '0 16px 40px rgba(0,0,0,0.7)',
+        }}>
+          {filtered.length === 0
+            ? <div style={{ padding: '12px 14px', fontFamily: "'IBM Plex Sans',sans-serif", fontSize: '12px', color: '#526f90' }}>Sin resultados</div>
+            : filtered.map(c => (
+              <div
+                key={c.id}
+                onMouseDown={() => handleSelect(c)}
+                style={{ padding: '10px 14px', cursor: 'pointer', borderBottom: '1px solid rgba(40,121,255,0.06)', background: c.id === value ? 'rgba(40,121,255,0.12)' : 'transparent', transition: 'background 0.1s' }}
+                onMouseEnter={e => e.currentTarget.style.background = 'rgba(40,121,255,0.08)'}
+                onMouseLeave={e => e.currentTarget.style.background = c.id === value ? 'rgba(40,121,255,0.12)' : 'transparent'}
+              >
+                <div style={{ fontFamily: "'IBM Plex Sans',sans-serif", fontSize: '13px', color: '#c5d5ea' }}>{c.razon_social}</div>
+                {(c.cuit || c.dni) && (
+                  <div style={{ fontFamily: "'IBM Plex Mono',monospace", fontSize: '11px', color: '#526f90', marginTop: '2px' }}>
+                    {c.cuit || c.dni}{c.condicion_iva ? ` · ${c.condicion_iva}` : ''}
+                  </div>
+                )}
               </div>
-              {(c.cuit || c.dni) && (
-                <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '11px', color: '#526f90', marginTop: '2px' }}>
-                  {c.cuit || c.dni} · {c.condicion_iva}
-                </div>
-              )}
-            </div>
-          ))}
+            ))
+          }
         </div>
       )}
     </div>
@@ -804,7 +755,8 @@ export default function NuevaFacturaPage() {
           )}
         </Section>
 
-        {/* Receptor */}
+        {/* Receptor — z-index elevado para que el dropdown quede sobre la sección Ítems */}
+        <div style={{ position: 'relative', zIndex: 3 }}>
         <Section title="Receptor">
           <Field label="Cliente *">
             <div className="flex gap-2">
@@ -836,6 +788,7 @@ export default function NuevaFacturaPage() {
             <NuevoClienteForm onCreado={handleNuevoClienteCreado} onCancelar={() => setShowNuevoCliente(false)} />
           )}
         </Section>
+        </div>
 
         {/* Ítems */}
         <Section title="Ítems" action={
