@@ -107,25 +107,27 @@ function drawFooter(doc, factura, L, R, W, MID, PAGE_H, qrBuffer) {
        .text('QR', L + 17, yPie + 27);
   }
 
+  // lineBreak:false en todos los textos del footer — evita que pdfkit cree páginas extra
   // ARCA label
   doc.font('Helvetica-Bold').fontSize(8.5).fillColor('#000000')
-     .text('ARCA', L + 60, yPie + 6);
+     .text('ARCA', L + 60, yPie + 6, { lineBreak: false });
   doc.font('Helvetica').fontSize(6.5)
-     .text('AGENCIA DE RECAUDACIÓN\nY CONTROL ADUANERO', L + 60, yPie + 17);
+     .text('AGENCIA DE RECAUDACIÓN', L + 60, yPie + 17, { lineBreak: false });
+  doc.text('Y CONTROL ADUANERO',     L + 60, yPie + 25, { lineBreak: false });
 
   // CAE (derecha)
   const xCae = MID + 30;
   doc.font('Helvetica').fontSize(8)
-     .text(`CAE N°: ${factura.cae || ''}`,                       xCae, yPie + 6,  { width: R - xCae })
-     .text(`Fecha de Vto. de CAE: ${fmtFecha(factura.cae_vto)}`, xCae, yPie + 18, { width: R - xCae });
+     .text(`CAE N°: ${factura.cae || ''}`,                       xCae, yPie + 6,  { width: R - xCae, lineBreak: false })
+     .text(`Fecha de Vto. de CAE: ${fmtFecha(factura.cae_vto)}`, xCae, yPie + 18, { width: R - xCae, lineBreak: false });
   doc.font('Helvetica-Bold').fontSize(7.5)
-     .text('Comprobante Autorizado', xCae, yPie + 30, { width: R - xCae });
+     .text('Comprobante Autorizado', xCae, yPie + 30, { width: R - xCae, lineBreak: false });
 
   // Disclaimer
   doc.font('Helvetica').fontSize(6.5).fillColor('#444444')
      .text(
        'Esta Agencia no se responsabiliza por los datos ingresados en el detalle de la operación',
-       L, yPie + 62, { width: W, align: 'center' }
+       L, yPie + 62, { width: W, align: 'center', lineBreak: false }
      );
 }
 
@@ -371,7 +373,9 @@ function renderPage(doc, factura, copia, qrBuffer) {
   }
 
   // ── PIE DE PÁGINA (última página de esta copia) ───────────────
-  drawFooter(doc, factura, L, R, W, MID, PAGE_H);
+  drawFooter(doc, factura, L, R, W, MID, PAGE_H, qrBuffer);
+  // Reset cursor para que pdfkit no lleve texto a la siguiente página
+  doc.y = 10;
 }
 
 async function generarPDF(factura, res) {
