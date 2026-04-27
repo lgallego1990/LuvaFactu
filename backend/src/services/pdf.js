@@ -34,7 +34,10 @@ async function generarQRAfip(factura) {
 
   const b64 = Buffer.from(JSON.stringify(data)).toString('base64');
   const url  = `https://serviciosweb.afip.gob.ar/genericos/comprobantes/cae.aspx?p=${b64}`;
-  return QRCode.toBuffer(url, { width: 120, margin: 1, errorCorrectionLevel: 'M' });
+  console.log('[QR] Generando QR AFIP, URL length:', url.length);
+  const buf = await QRCode.toBuffer(url, { width: 120, margin: 1, errorCorrectionLevel: 'M' });
+  console.log('[QR] OK — buffer size:', buf.length);
+  return buf;
 }
 
 const TIPO_NOMBRE = {

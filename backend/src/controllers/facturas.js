@@ -166,7 +166,7 @@ async function descargarPDF(req, res, next) {
     factura.empresa = factura.empresas;
     factura.cliente = factura.clientes;
     factura.items   = factura.factura_items;
-    pdfSvc.generarPDF(factura, res);
+    await pdfSvc.generarPDF(factura, res);
   } catch (e) { next(e); }
 }
 
