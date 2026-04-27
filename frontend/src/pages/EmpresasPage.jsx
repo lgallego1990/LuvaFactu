@@ -53,10 +53,10 @@ export default function EmpresasPage() {
     }
   }
 
-  if (isLoading) return <div className="p-8" style={{ color: '#2e4259', fontFamily: "'DM Sans', sans-serif" }}>Cargando...</div>
+  if (isLoading) return <div className="p-8" style={{ color: 'var(--text-5)', fontFamily: "'DM Sans', sans-serif" }}>Cargando...</div>
 
   return (
-    <div className="p-8">
+    <div className="p-8 app-fade-in">
       <div className="app-page-header">
         <h2 className="app-page-title">
           <Building2 size={18} style={{ color: '#2879ff' }} /> Empresas
@@ -68,29 +68,21 @@ export default function EmpresasPage() {
 
       <div className="space-y-3">
         {empresas.map(e => (
-          <div key={e.id} className="rounded-xl p-5" style={{ background: '#080d18', border: '1px solid #162030' }}>
+          <div key={e.id} className="rounded-xl p-5" style={{ background: 'var(--surface-card)', border: '1px solid var(--border)' }}>
             <div className="flex items-start justify-between">
               <div>
-                <p style={{ fontFamily: "'Instrument Sans', sans-serif", fontWeight: 700, fontSize: '14px', color: '#dde8f5' }}>{e.razon_social}</p>
-                <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '12px', marginTop: '4px', color: '#3a5570' }}>
+                <p style={{ fontFamily: "'Instrument Sans', sans-serif", fontWeight: 700, fontSize: '14px', color: 'var(--text)' }}>{e.razon_social}</p>
+                <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '12px', marginTop: '4px', color: 'var(--text-4)' }}>
                   CUIT: <span style={{ fontFamily: "'JetBrains Mono', monospace" }}>{e.cuit}</span>
                   {' · '}PV: <span style={{ fontFamily: "'JetBrains Mono', monospace" }}>{String(e.punto_venta).padStart(4, '0')}</span>
                   {' · '}{e.condicion_iva}
                 </p>
                 <div className="flex items-center gap-2 mt-3">
-                  <span className="app-badge"
-                    style={e.tiene_certificados
-                      ? { background: 'rgba(52,211,153,0.09)', color: '#34d399', border: '1px solid rgba(52,211,153,0.2)' }
-                      : { background: 'rgba(248,113,113,0.09)', color: '#f87171', border: '1px solid rgba(248,113,113,0.2)' }
-                    }>
+                  <span className={`app-badge ${e.tiene_certificados ? 'app-badge--success' : 'app-badge--danger'}`}>
                     {e.tiene_certificados ? <CheckCircle size={10} /> : <XCircle size={10} />}
                     {e.tiene_certificados ? 'Certs OK' : 'Sin certs'}
                   </span>
-                  <span className="app-badge"
-                    style={e.production
-                      ? { background: 'rgba(248,113,113,0.09)', color: '#fca5a5', border: '1px solid rgba(248,113,113,0.2)' }
-                      : { background: 'rgba(251,191,36,0.09)', color: '#fbbf24', border: '1px solid rgba(251,191,36,0.2)' }
-                    }>
+                  <span className={`app-badge ${e.production ? 'app-badge--danger' : 'app-badge--warning'}`}>
                     {e.production ? 'Producción' : 'Homologación'}
                   </span>
                 </div>
@@ -123,15 +115,15 @@ export default function EmpresasPage() {
                   </button>
                 )}
                 <button onClick={() => setForm(e)}
-                  style={{ color: '#2e4259', background: 'none', border: 'none', cursor: 'pointer', padding: '6px', borderRadius: '6px', transition: 'color 0.15s' }}
-                  onMouseEnter={e => e.currentTarget.style.color = '#2879ff'}
-                  onMouseLeave={e => e.currentTarget.style.color = '#2e4259'}
+                  style={{ color: 'var(--text-5)', background: 'none', border: 'none', cursor: 'pointer', padding: '6px', borderRadius: '6px', transition: 'color 0.15s' }}
+                  // hover handled by CSS
+                  // hover handled by CSS
                 >
                   <Edit2 size={14} />
                 </button>
                 {isAdmin && (
                   <button onClick={() => { if (confirm('¿Eliminar empresa?')) del.mutate(e.id) }}
-                    style={{ color: '#2e4259', background: 'none', border: 'none', cursor: 'pointer', padding: '6px', borderRadius: '6px', transition: 'color 0.15s' }}
+                    style={{ color: 'var(--text-5)', background: 'none', border: 'none', cursor: 'pointer', padding: '6px', borderRadius: '6px', transition: 'color 0.15s' }}
                     onMouseEnter={ev => ev.currentTarget.style.color = '#f87171'}
                     onMouseLeave={ev => ev.currentTarget.style.color = '#2e4259'}
                   >
@@ -149,7 +141,7 @@ export default function EmpresasPage() {
           </div>
         ))}
         {empresas.length === 0 && (
-          <div className="rounded-xl p-12 text-center" style={{ background: '#080d18', border: '1px solid #162030', color: '#2e4259', fontFamily: "'DM Sans', sans-serif", fontSize: '13px' }}>
+          <div className="rounded-xl p-12 text-center" style={{ background: 'var(--surface-card)', border: '1px solid var(--border)', color: 'var(--text-5)', fontFamily: "'DM Sans', sans-serif", fontSize: '13px' }}>
             No hay empresas. Creá la primera.
           </div>
         )}

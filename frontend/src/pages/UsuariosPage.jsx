@@ -61,7 +61,7 @@ export default function UsuariosPage() {
   if (isLoading) return <div className="p-8" style={{ color: '#2e4259', fontFamily: "'DM Sans', sans-serif" }}>Cargando...</div>
 
   return (
-    <div className="p-8">
+    <div className="p-8 app-fade-in">
       <div className="app-page-header">
         <h2 className="app-page-title">
           <UserCog size={18} style={{ color: '#2879ff' }} /> Usuarios
@@ -113,7 +113,7 @@ export default function UsuariosPage() {
         </div>
       )}
 
-      <div style={{ border: '1px solid #0f1926', borderRadius: '10px', overflow: 'hidden' }}>
+      <div className="app-table-wrap">
         <table className="app-table">
           <thead>
             <tr>
@@ -125,9 +125,9 @@ export default function UsuariosPage() {
               const isMe = u.id === myId || u.email === myEmail
               return (
                 <tr key={u.id}
-                  style={{ background: i % 2 === 0 ? '#070a12' : '#05080f' }}
+                  style={{ background: i % 2 === 0 ? 'var(--row-odd)' : 'var(--row-even)' }}
                   onMouseEnter={e => e.currentTarget.style.background = 'rgba(212,168,83,0.03)'}
-                  onMouseLeave={e => e.currentTarget.style.background = i % 2 === 0 ? '#070a12' : '#05080f'}
+                  onMouseLeave={e => e.currentTarget.style.background = i % 2 === 0 ? 'var(--row-odd)' : 'var(--row-even)'}
                 >
                   {/* Email — inline edit */}
                   <td>

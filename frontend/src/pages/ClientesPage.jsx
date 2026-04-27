@@ -19,7 +19,7 @@ const COND  = [
 ]
 const EMPTY = { razon_social: '', cuit: '', dni: '', condicion_iva: 'Consumidor Final', domicilio: '', email: '', telefono: '', notas: '' }
 
-const inpStyle = { background: 'rgba(10,18,32,0.9)', border: '1px solid #253b54', color: '#c5d5ea' }
+const inpStyle = { background: var(--surface-input), border: '1px solid #253b54', color: var(--text-2) }
 const focus    = e => { e.target.style.borderColor = '#2879ff'; e.target.style.boxShadow = '0 0 0 3px rgba(40,121,255,0.09)' }
 const blur     = e => { e.target.style.borderColor = '#253b54'; e.target.style.boxShadow = 'none' }
 
@@ -56,7 +56,7 @@ export default function ClientesPage() {
   if (isLoading) return <div className="p-8" style={{ color: '#2e4259', fontFamily: "'DM Sans', sans-serif" }}>Cargando...</div>
 
   return (
-    <div className="p-8">
+    <div className="p-8 app-fade-in">
       <div className="app-page-header">
         <h2 className="app-page-title">
           <Users size={18} style={{ color: '#2879ff' }} /> Clientes
@@ -76,7 +76,7 @@ export default function ClientesPage() {
         />
       </div>
 
-      <div style={{ border: '1px solid #0f1926', borderRadius: '10px', overflow: 'hidden' }}>
+      <div className="app-table-wrap">
         <table className="app-table">
           <thead>
             <tr>
@@ -86,14 +86,14 @@ export default function ClientesPage() {
           <tbody>
             {clientes.map((c, i) => (
               <tr key={c.id}
-                style={{ background: i % 2 === 0 ? '#070a12' : '#05080f' }}
-                onMouseEnter={e => e.currentTarget.style.background = 'rgba(212,168,83,0.04)'}
-                onMouseLeave={e => e.currentTarget.style.background = i % 2 === 0 ? '#070a12' : '#05080f'}
+                style={{ background: i % 2 === 0 ? 'var(--row-odd)' : 'var(--row-even)' }}
+                onMouseEnter={e => e.currentTarget.style.background = 'var(--row-hover)'}
+                onMouseLeave={e => e.currentTarget.style.background = i % 2 === 0 ? 'var(--row-odd)' : 'var(--row-even)'}
               >
                 <td style={{ fontFamily: "'Instrument Sans', sans-serif", fontWeight: 600, fontSize: '13px', color: '#dde8f5' }}>{c.razon_social}</td>
                 <td style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '12px', color: '#8a9db8' }}>{c.cuit || c.dni || '—'}</td>
                 <td>
-                  <span className="app-badge" style={{ background: '#080d18', color: '#4a6080', border: '1px solid #162030' }}>
+                  <span className="app-badge app-badge--neutral">
                     {c.condicion_iva}
                   </span>
                 </td>
@@ -166,7 +166,7 @@ function ClienteForm({ initial, onSave, loading, error }) {
         <Field label="Teléfono"><DI value={d.telefono||''} onChange={e => set('telefono', e.target.value)} /></Field>
       </div>
       <Field label="Notas"><DI value={d.notas||''} onChange={e => set('notas', e.target.value)} rows={2} /></Field>
-      {error && <p className="text-sm rounded-lg px-3 py-2" style={{ color: '#f87171', background: 'rgba(239,68,68,0.07)', border: '1px solid rgba(239,68,68,0.15)', fontFamily: "'DM Sans', sans-serif" }}>{error}</p>}
+      {error && <p className="text-sm rounded-lg px-3 py-2" style={{ fontFamily: "'DM Sans', sans-serif" }}>{error}</p>}
       <button type="submit" disabled={loading} className="app-btn w-full justify-center py-2.5" style={{ opacity: loading ? 0.6 : 1 }}>
         {loading ? 'Guardando...' : 'Guardar'}
       </button>

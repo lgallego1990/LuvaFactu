@@ -40,7 +40,7 @@ export default function ProductosPage() {
   if (isLoading) return <div className="p-8" style={{ color: '#2e4259', fontFamily: "'DM Sans', sans-serif" }}>Cargando...</div>
 
   return (
-    <div className="p-8">
+    <div className="p-8 app-fade-in">
       <div className="app-page-header">
         <h2 className="app-page-title">
           <Package size={18} style={{ color: '#2879ff' }} /> Productos y Servicios
@@ -61,7 +61,7 @@ export default function ProductosPage() {
         </select>
       </div>
 
-      <div style={{ border: '1px solid #0f1926', borderRadius: '10px', overflow: 'hidden' }}>
+      <div className="app-table-wrap">
         <table className="app-table">
           <thead>
             <tr>
@@ -71,9 +71,9 @@ export default function ProductosPage() {
           <tbody>
             {productos.map((p, i) => (
               <tr key={p.id}
-                style={{ background: i % 2 === 0 ? '#070a12' : '#05080f' }}
-                onMouseEnter={e => e.currentTarget.style.background = 'rgba(212,168,83,0.04)'}
-                onMouseLeave={e => e.currentTarget.style.background = i % 2 === 0 ? '#070a12' : '#05080f'}
+                style={{ background: i % 2 === 0 ? 'var(--row-odd)' : 'var(--row-even)' }}
+                onMouseEnter={e => e.currentTarget.style.background = 'var(--row-hover)'}
+                onMouseLeave={e => e.currentTarget.style.background = i % 2 === 0 ? 'var(--row-odd)' : 'var(--row-even)'}
               >
                 <td style={{ fontFamily: "'Instrument Sans', sans-serif", fontWeight: 600, fontSize: '13px', color: '#dde8f5' }}>{p.descripcion}</td>
                 <td style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '12px', color: '#3a5570' }}>{p.empresas?.razon_social || '—'}</td>
