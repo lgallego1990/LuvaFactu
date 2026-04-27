@@ -133,11 +133,12 @@ function Modal({ children, onClose }) {
 }
 
 // ── Selector de cliente con búsqueda ─────────────────────────
-function ClienteCombobox({ clientes, value, onChange, disabled }) {
-  const [open, setOpen]       = useState(false)
-  const [search, setSearch]   = useState('')
-  const ref                   = useRef(null)
-  const inputRef              = useRef(null)
+function ClienteCombobox({ clientes, value, onChange }) {
+  const [open, setOpen]         = useState(false)
+  const [search, setSearch]     = useState('')
+  const [pos, setPos]           = useState({ top: 0, left: 0, width: 0 })
+  const inputRef                = useRef(null)
+  const listRef                 = useRef(null)
 
   const selected = clientes.find(c => c.id === value)
 
@@ -149,12 +150,26 @@ function ClienteCombobox({ clientes, value, onChange, disabled }) {
       )
     : clientes
 
-  // Cerrar al hacer click afuera
+  // Cerrar al click afuera (tanto del input como del listado)
   useEffect(() => {
-    const handler = e => { if (ref.current && !ref.current.contains(e.target)) setOpen(false) }
+    const handler = e => {
+      if (
+        inputRef.current && !inputRef.current.contains(e.target) &&
+        listRef.current  && !listRef.current.contains(e.target)
+      ) setOpen(false)
+    }
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
   }, [])
+
+  const openDropdown = () => {
+    if (inputRef.current) {
+      const r = inputRef.current.getBoundingClientRect()
+      setPos({ top: r.bottom + window.scrollY + 4, left: r.left + window.scrollX, width: r.width })
+    }
+    setOpen(true)
+    setSearch('')
+  }
 
   const handleSelect = (cliente) => {
     onChange(cliente)
@@ -162,40 +177,49 @@ function ClienteCombobox({ clientes, value, onChange, disabled }) {
     setOpen(false)
   }
 
-  const handleInputChange = (e) => {
+  const handleChange = (e) => {
     setSearch(e.target.value)
-    if (!open) setOpen(true)
+    if (!open) openDropdown()
     if (e.target.value === '') onChange(null)
   }
 
-  const handleFocus = () => {
-    setOpen(true)
-    setSearch('')
-  }
+  const displayValue = open
+    ? search
+    : selected ? `${selected.razon_social}${selected.cuit ? ` (${selected.cuit})` : ''}` : ''
 
   return (
-    <div ref={ref} style={{ position: 'relative', flex: 1 }}>
+    <div style={{ position: 'relative', flex: 1 }}>
       <input
         ref={inputRef}
         type="text"
-        value={open ? search : (selected ? `${selected.razon_social}${selected.cuit ? ` (${selected.cuit})` : ''}` : '')}
-        onChange={handleInputChange}
-        onFocus={handleFocus}
+        value={displayValue}
+        onChange={handleChange}
+        onFocus={openDropdown}
         placeholder="Buscar cliente por nombre, CUIT o DNI..."
         className={`${inpCls} w-full`}
         style={{ ...inp, paddingRight: '28px' }}
         autoComplete="off"
       />
-      {/* Chevron */}
       <span style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', color: '#526f90', pointerEvents: 'none', fontSize: '10px' }}>▾</span>
 
+      {/* Dropdown con position:fixed para escapar de cualquier stacking context */}
       {open && (
-        <div style={{
-          position: 'absolute', top: 'calc(100% + 4px)', left: 0, right: 0, zIndex: 100,
-          background: '#0a1428', border: '1px solid rgba(40,121,255,0.25)',
-          borderRadius: '8px', maxHeight: '240px', overflowY: 'auto',
-          boxShadow: '0 12px 32px rgba(0,0,0,0.5)',
-        }}>
+        <div
+          ref={listRef}
+          style={{
+            position: 'fixed',
+            top:   pos.top,
+            left:  pos.left,
+            width: pos.width,
+            zIndex: 9999,
+            background: '#070e20',
+            border: '1px solid rgba(40,121,255,0.28)',
+            borderRadius: '8px',
+            maxHeight: '240px',
+            overflowY: 'auto',
+            boxShadow: '0 16px 40px rgba(0,0,0,0.65)',
+          }}
+        >
           {filtered.length === 0 ? (
             <div style={{ padding: '12px 14px', fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '12px', color: '#526f90' }}>
               Sin resultados
@@ -206,12 +230,12 @@ function ClienteCombobox({ clientes, value, onChange, disabled }) {
               onMouseDown={() => handleSelect(c)}
               style={{
                 padding: '10px 14px', cursor: 'pointer',
-                background: c.id === value ? 'rgba(40,121,255,0.12)' : 'transparent',
+                background: c.id === value ? 'rgba(40,121,255,0.14)' : 'transparent',
                 borderBottom: '1px solid rgba(40,121,255,0.06)',
                 transition: 'background 0.1s',
               }}
-              onMouseEnter={e => e.currentTarget.style.background = 'rgba(40,121,255,0.08)'}
-              onMouseLeave={e => e.currentTarget.style.background = c.id === value ? 'rgba(40,121,255,0.12)' : 'transparent'}
+              onMouseEnter={e => e.currentTarget.style.background = 'rgba(40,121,255,0.09)'}
+              onMouseLeave={e => e.currentTarget.style.background = c.id === value ? 'rgba(40,121,255,0.14)' : 'transparent'}
             >
               <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: '13px', color: '#c5d5ea' }}>
                 {c.razon_social}
