@@ -1,23 +1,20 @@
-import { supabase } from '../store/auth'
-
 const BASE = import.meta.env.VITE_API_URL || ''
 
-async function getToken() {
-  const { data: { session } } = await supabase.auth.getSession()
-  return session?.access_token || ''
+function getToken() {
+  return localStorage.getItem('luva_token') || ''
 }
 
 async function request(method, path, body = null) {
-  const token = await getToken()
+  const token      = getToken()
   const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), 30000)
+  const timeout    = setTimeout(() => controller.abort(), 30000)
 
   const opts = {
     method,
-    signal: controller.signal,
+    signal:  controller.signal,
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
+      Authorization:  `Bearer ${token}`,
     },
   }
   if (body) opts.body = JSON.stringify(body)
@@ -42,14 +39,14 @@ const api = {
   delete: (path)        => request('DELETE', path),
 
   uploadCerts: async (empresaId, certFile, keyFile) => {
-    const token = await getToken()
-    const form = new FormData()
+    const token = getToken()
+    const form  = new FormData()
     form.append('cert', certFile)
     form.append('key',  keyFile)
     const res = await fetch(`${BASE}/api/empresas/${empresaId}/certificados`, {
-      method: 'POST',
+      method:  'POST',
       headers: { Authorization: `Bearer ${token}` },
-      body: form,
+      body:    form,
     })
     if (!res.ok) {
       const err = await res.json().catch(() => ({ error: res.statusText }))
@@ -59,8 +56,8 @@ const api = {
   },
 
   downloadPDF: async (facturaId, filename) => {
-    const token = await getToken()
-    const res = await fetch(`${BASE}/api/facturas/${facturaId}/pdf`, {
+    const token = getToken()
+    const res   = await fetch(`${BASE}/api/facturas/${facturaId}/pdf`, {
       headers: { Authorization: `Bearer ${token}` },
     })
     if (!res.ok) throw new Error('Error descargando PDF')
@@ -79,8 +76,8 @@ const api = {
     request('POST', `/api/facturas/${facturaId}/enviar-email`, opts),
 
   fetchPDFBlob: async (facturaId) => {
-    const token = await getToken()
-    const res = await fetch(`${BASE}/api/facturas/${facturaId}/pdf`, {
+    const token = getToken()
+    const res   = await fetch(`${BASE}/api/facturas/${facturaId}/pdf`, {
       headers: { Authorization: `Bearer ${token}` },
     })
     if (!res.ok) throw new Error('Error obteniendo PDF')
@@ -93,11 +90,11 @@ const api = {
     request('POST', '/api/facturas/preview-email', { ...body, destinatario }),
 
   previewPDF: async (body) => {
-    const token = await getToken()
-    const res = await fetch(`${BASE}/api/facturas/preview-pdf`, {
-      method: 'POST',
+    const token = getToken()
+    const res   = await fetch(`${BASE}/api/facturas/preview-pdf`, {
+      method:  'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify(body),
+      body:    JSON.stringify(body),
     })
     if (!res.ok) throw new Error('Error generando preview')
     const blob = await res.blob()

@@ -17,6 +17,7 @@ export default function UsuariosPage() {
   const [showInvite, setShowInvite]     = useState(false)
   const [inviteEmail, setInviteEmail]   = useState('')
   const [inviteRole, setInviteRole]     = useState('user')
+  const [invitePass, setInvitePass]     = useState('')
   const [inviteStatus, setInviteStatus] = useState('')
   const [editing, setEditing]           = useState(null)
   const [editEmail, setEditEmail]       = useState('')
@@ -43,12 +44,12 @@ export default function UsuariosPage() {
   })
 
   const handleInvite = async () => {
-    if (!inviteEmail) return
-    setInviteStatus('Enviando invitación...')
+    if (!inviteEmail || !invitePass) return
+    setInviteStatus('Creando usuario...')
     try {
-      await api.post('/api/usuarios/invitar', { email: inviteEmail, role: inviteRole })
-      setInviteStatus(`✓ Invitación enviada a ${inviteEmail}`)
-      setInviteEmail('')
+      await api.post('/api/usuarios/invitar', { email: inviteEmail, role: inviteRole, password: invitePass })
+      setInviteStatus(`✓ Usuario creado: ${inviteEmail}`)
+      setInviteEmail(''); setInvitePass('')
       qc.invalidateQueries({ queryKey: ['usuarios'] })
       setTimeout(() => { setShowInvite(false); setInviteStatus('') }, 2000)
     } catch (e) {
@@ -67,26 +68,21 @@ export default function UsuariosPage() {
           <UserCog size={18} style={{ color: '#2879ff' }} /> Usuarios
         </h2>
         <button onClick={() => setShowInvite(s => !s)} className="app-btn">
-          <UserPlus size={14} /> Invitar usuario
+          <UserPlus size={14} /> Crear usuario
         </button>
       </div>
 
       {showInvite && (
         <div className="rounded-xl p-5 mb-5" style={{ background: 'var(--surface-card)', border: '1px solid var(--border)' }}>
           <h3 style={{ fontFamily: "'Instrument Sans', sans-serif", fontWeight: 700, fontSize: '14px', color: 'var(--text)', marginBottom: '16px' }}>
-            Invitar nuevo usuario
+            Crear nuevo usuario
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="sm:col-span-2">
               <label className="app-label">Email</label>
               <input
-                type="email"
-                value={inviteEmail}
-                onChange={e => setInviteEmail(e.target.value)}
-                placeholder="nuevo@ejemplo.com"
-                className={inpCls}
-                style={inpStyle}
-                onFocus={focus} onBlur={blur}
+                type="email" value={inviteEmail} onChange={e => setInviteEmail(e.target.value)}
+                placeholder="nuevo@ejemplo.com" className={inpCls} style={inpStyle} onFocus={focus} onBlur={blur}
               />
             </div>
             <div>
@@ -95,6 +91,13 @@ export default function UsuariosPage() {
                 <option value="user">Usuario</option>
                 <option value="admin">Administrador</option>
               </select>
+            </div>
+            <div className="sm:col-span-3">
+              <label className="app-label">Contraseña inicial <span style={{ color: 'var(--text-5)', fontWeight: 400 }}>(mín. 8 caracteres)</span></label>
+              <input
+                type="password" value={invitePass} onChange={e => setInvitePass(e.target.value)}
+                placeholder="Contraseña para el nuevo usuario" className={inpCls} style={inpStyle} onFocus={focus} onBlur={blur}
+              />
             </div>
           </div>
           {inviteStatus && (
@@ -106,8 +109,8 @@ export default function UsuariosPage() {
             <button onClick={() => { setShowInvite(false); setInviteStatus('') }} className="app-btn-ghost">
               Cancelar
             </button>
-            <button onClick={handleInvite} disabled={!inviteEmail} className="app-btn" style={{ opacity: !inviteEmail ? 0.5 : 1 }}>
-              Enviar invitación
+            <button onClick={handleInvite} disabled={!inviteEmail || !invitePass} className="app-btn" style={{ opacity: (!inviteEmail || !invitePass) ? 0.5 : 1 }}>
+              Crear usuario
             </button>
           </div>
         </div>

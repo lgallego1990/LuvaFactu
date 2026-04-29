@@ -1,51 +1,59 @@
 import { create } from 'zustand'
-import { createClient } from '@supabase/supabase-js'
 
-export const supabase = createClient(
-  import.meta.env.VITE_SUPABASE_URL,
-  import.meta.env.VITE_SUPABASE_ANON_KEY
-)
+const TOKEN_KEY = 'luva_token'
+
+function parseToken(token) {
+  try {
+    return JSON.parse(atob(token.split('.')[1]))
+  } catch {
+    return null
+  }
+}
 
 const useAuthStore = create((set) => ({
-  session: null,
+  token:   null,
   user:    null,
   role:    'user',
   loading: true,
 
   init: () => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      set({
-        session,
-        user:    session?.user ?? null,
-        role:    session?.user?.app_metadata?.role || 'user',
-        loading: false,
-      })
-    })
-
-    supabase.auth.onAuthStateChange((_event, session) => {
-      set({
-        session,
-        user:    session?.user ?? null,
-        role:    session?.user?.app_metadata?.role || 'user',
-        loading: false,
-      })
+    const token = localStorage.getItem(TOKEN_KEY)
+    if (!token) { set({ loading: false }); return }
+    const payload = parseToken(token)
+    if (!payload || payload.exp * 1000 < Date.now()) {
+      localStorage.removeItem(TOKEN_KEY)
+      set({ loading: false })
+      return
+    }
+    set({
+      token,
+      user:    { id: payload.id, email: payload.email },
+      role:    payload.role || 'user',
+      loading: false,
     })
   },
 
   login: async (email, password) => {
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) throw error
+    const res  = await fetch('/api/auth/login', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ email, password }),
+    })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.error || 'Error al iniciar sesión')
+    localStorage.setItem(TOKEN_KEY, data.token)
     set({
-      session: data.session,
-      user:    data.user,
-      role:    data.user?.app_metadata?.role || 'user',
+      token: data.token,
+      user:  data.user,
+      role:  data.user.role || 'user',
+      loading: false,
     })
     return data
   },
 
-  logout: async () => {
-    await supabase.auth.signOut()
-    set({ session: null, user: null, role: 'user' })
+  logout: () => {
+    localStorage.removeItem(TOKEN_KEY)
+    set({ token: null, user: null, role: 'user' })
   },
 }))
 
