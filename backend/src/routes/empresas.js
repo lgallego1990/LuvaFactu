@@ -4,7 +4,12 @@ const ctrl    = require('../controllers/empresas');
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024 },
+  limits: { fileSize: 20 * 1024 }, // certificados PEM: típicamente 2-4 KB
+  fileFilter: (_req, file, cb) => {
+    const allowed = ['.crt', '.key', '.pem'];
+    const ext = require('path').extname(file.originalname).toLowerCase();
+    cb(null, allowed.includes(ext));
+  },
 });
 
 router.get('/',                            ctrl.listar);

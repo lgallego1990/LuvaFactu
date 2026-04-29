@@ -176,10 +176,13 @@ async function emitir(req, res, next) {
 
 async function descargarPDF(req, res, next) {
   try {
+    const isAdmin = req.user?.role === 'admin';
     const { data: factura, error } = await supabase.from('facturas')
       .select('*, empresas(*), clientes(*), factura_items(*)')
       .eq('id', req.params.id).single();
-    if (error) return res.status(404).json({ error: 'Factura no encontrada' });
+    if (error || !factura) return res.status(404).json({ error: 'Factura no encontrada' });
+    if (!isAdmin && factura.empresas?.user_id !== req.user.id)
+      return res.status(403).json({ error: 'No tenés acceso a esta factura' });
 
     factura.empresa = factura.empresas;
     factura.cliente = factura.clientes;
@@ -301,10 +304,13 @@ async function previewEmail(req, res, next) {
 
 async function enviarEmail(req, res, next) {
   try {
+    const isAdmin = req.user?.role === 'admin';
     const { data: factura, error } = await supabase.from('facturas')
       .select('*, empresas(*), clientes(*), factura_items(*)')
       .eq('id', req.params.id).single();
-    if (error) return res.status(404).json({ error: 'Factura no encontrada' });
+    if (error || !factura) return res.status(404).json({ error: 'Factura no encontrada' });
+    if (!isAdmin && factura.empresas?.user_id !== req.user.id)
+      return res.status(403).json({ error: 'No tenés acceso a esta factura' });
 
     factura.empresa = factura.empresas;
     factura.cliente = factura.clientes;
@@ -312,13 +318,16 @@ async function enviarEmail(req, res, next) {
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-    // Permitir destinatario del body, validado. Fallback al email del cliente.
-    let destinatario = req.body?.destinatario?.trim() || factura.clientes?.email;
+    // Permitir destinatario del body (override), pero siempre validado.
+    // Fallback al email del cliente en la BD.
+    const destBody = req.body?.destinatario?.trim();
+    const destinatario = (destBody && emailRegex.test(destBody)) ? destBody : factura.clientes?.email;
     if (!destinatario || !emailRegex.test(destinatario)) {
       return res.status(400).json({ error: 'Email de destinatario inválido o no configurado. Actualizá los datos del cliente primero.' });
     }
 
-    const cc = req.body?.cc?.trim() && emailRegex.test(req.body.cc.trim()) ? req.body.cc.trim() : null;
+    const ccBody = req.body?.cc?.trim();
+    const cc = (ccBody && emailRegex.test(ccBody)) ? ccBody : null;
 
     const pdfBuffer = await pdfSvc.generarPDFBuffer(factura);
     await emailSvc.enviarFactura(destinatario, factura, pdfBuffer, cc);
@@ -341,13 +350,13 @@ async function actualizarEstado(req, res, next) {
       .eq('id', req.params.id).single();
     if (fetchErr || !factura) return res.status(404).json({ error: 'Factura no encontrada' });
 
-    // Bloquear cambios si ya está en estado 'otro'
+    // Primero ownership (evita filtrar info de facturas ajenas por estado)
+    const ok = await require('../utils/tenant').checkOwnEmpresa(factura.empresa_id, req.user.id, isAdmin, res);
+    if (!ok) return;
+
     if (factura.estado === 'otro' && !isAdmin) {
       return res.status(400).json({ error: 'Esta factura está bloqueada y no puede modificarse.' });
     }
-
-    const ok = await require('../utils/tenant').checkOwnEmpresa(factura.empresa_id, req.user.id, isAdmin, res);
-    if (!ok) return;
 
     const updates = { estado };
     if (estado === 'otro') updates.observacion_estado = observacion_estado || null;

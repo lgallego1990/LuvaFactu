@@ -35,6 +35,7 @@ if (process.env.NODE_ENV === 'production' && (!process.env.FRONTEND_URL || proce
 
 const app = express();
 
+app.set('trust proxy', 1); // nginx actúa como proxy — necesario para que rate-limit lea la IP real
 app.use(helmet());
 app.use(cors({
   origin: process.env.FRONTEND_URL || '*',

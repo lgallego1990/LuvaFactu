@@ -34,14 +34,12 @@ async function generarQRAfip(factura) {
 
   const b64 = Buffer.from(JSON.stringify(data)).toString('base64');
   const url  = `https://serviciosweb.afip.gob.ar/genericos/comprobantes/cae.aspx?p=${b64}`;
-  console.log('[QR] Generando QR AFIP, URL length:', url.length);
   // toDataURL retorna "data:image/png;base64,..." — extraemos el buffer PNG explícitamente
   // 'L' = menor corrección de errores → QR menos denso → más escaneable a menor tamaño
   // width:400 = alta resolución para que no se pixele al imprimir
   const dataUrl = await QRCode.toDataURL(url, { width: 400, margin: 1, errorCorrectionLevel: 'L' });
   const pngBase64 = dataUrl.replace(/^data:image\/png;base64,/, '');
   const pngBuffer = Buffer.from(pngBase64, 'base64');
-  console.log('[QR] OK — buffer size:', pngBuffer.length);
   return pngBuffer;
 }
 

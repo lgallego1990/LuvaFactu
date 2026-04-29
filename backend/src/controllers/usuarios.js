@@ -23,6 +23,7 @@ async function listar(req, res, next) {
 
 async function cambiarRol(req, res, next) {
   try {
+    if (!UUID_RE.test(req.params.id)) return res.status(400).json({ error: 'ID de usuario inválido' });
     const { role } = req.body;
     if (!['admin', 'user'].includes(role)) {
       return res.status(400).json({ error: 'Rol inválido. Usar admin o user.' });
