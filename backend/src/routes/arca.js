@@ -1,15 +1,16 @@
-const router   = require('express').Router();
-const supabase = require('../utils/supabase');
-const arcaSvc  = require('../services/arca');
+const router = require('express').Router();
+const pool   = require('../utils/db');
+const arcaSvc = require('../services/arca');
 
 async function getEmpresa(id, req, res) {
   const isAdmin = req.user?.role === 'admin';
-  let q = supabase.from('empresas').select('*').eq('id', id);
-  if (!isAdmin) q = q.eq('user_id', req.user.id);
-  const { data, error } = await q.single();
-  if (error || !data) { res.status(404).json({ error: 'Empresa no encontrada' }); return null; }
-  if (!data.tiene_certificados) { res.status(400).json({ error: 'Sin certificados' }); return null; }
-  return data;
+  const params  = [id];
+  let where = 'WHERE id = $1';
+  if (!isAdmin) { params.push(req.user.id); where += ' AND user_id = $2'; }
+  const { rows } = await pool.query(`SELECT * FROM empresas ${where}`, params);
+  if (!rows[0]) { res.status(404).json({ error: 'Empresa no encontrada' }); return null; }
+  if (!rows[0].tiene_certificados) { res.status(400).json({ error: 'Sin certificados' }); return null; }
+  return rows[0];
 }
 
 router.get('/empresa/:id/tipos-cbte', async (req, res, next) => {
