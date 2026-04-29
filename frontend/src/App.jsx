@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import useAuthStore from './store/auth'
+import useThemeStore from './store/theme'
 import Layout from './components/layout/Layout'
 import LoginPage from './pages/LoginPage'
 import FacturasPage from './pages/FacturasPage'
@@ -27,8 +28,14 @@ function AdminRoute({ children }) {
 }
 
 export default function App() {
-  const init = useAuthStore(s => s.init)
+  const init    = useAuthStore(s => s.init)
+  const dayMode = useThemeStore(s => s.dayMode)
+
   useEffect(() => { init() }, [init])
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('day', dayMode)
+  }, [dayMode])
 
   return (
     <BrowserRouter>

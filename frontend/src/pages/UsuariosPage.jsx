@@ -4,10 +4,10 @@ import { UserCog, UserPlus, ShieldCheck, User, Pencil, Trash2, X, Check } from '
 import api from '../lib/api'
 import useAuthStore from '../store/auth'
 
-const inpStyle = { background: 'rgba(10,18,32,0.9)', border: '1px solid #253b54', color: '#c5d5ea', fontFamily: "'DM Sans', sans-serif" }
+const inpStyle = { background: 'var(--surface-input)', border: '1px solid var(--border-2)', color: 'var(--text-2)', fontFamily: "'DM Sans', sans-serif" }
 const inpCls   = 'w-full rounded-lg px-3 py-2 text-sm outline-none'
-const focus    = e => { e.target.style.borderColor = '#2879ff'; e.target.style.boxShadow = '0 0 0 3px rgba(40,121,255,0.09)' }
-const blur     = e => { e.target.style.borderColor = '#253b54'; e.target.style.boxShadow = 'none' }
+const focus    = e => { e.target.style.borderColor = 'var(--accent)'; e.target.style.boxShadow = '0 0 0 3px var(--accent-dim)' }
+const blur     = e => { e.target.style.borderColor = ''; e.target.style.boxShadow = 'none' }
 
 export default function UsuariosPage() {
   const qc      = useQueryClient()
@@ -58,7 +58,7 @@ export default function UsuariosPage() {
 
   const startEdit = (u) => { setEditing(u.id); setEditEmail(u.email) }
 
-  if (isLoading) return <div className="p-8" style={{ color: '#2e4259', fontFamily: "'DM Sans', sans-serif" }}>Cargando...</div>
+  if (isLoading) return <div className="p-8" style={{ color: 'var(--text-4)', fontFamily: "'DM Sans', sans-serif" }}>Cargando...</div>
 
   return (
     <div className="p-8 app-fade-in">
@@ -72,8 +72,8 @@ export default function UsuariosPage() {
       </div>
 
       {showInvite && (
-        <div className="rounded-xl p-5 mb-5" style={{ background: '#080d18', border: '1px solid #162030' }}>
-          <h3 style={{ fontFamily: "'Instrument Sans', sans-serif", fontWeight: 700, fontSize: '14px', color: '#dde8f5', marginBottom: '16px' }}>
+        <div className="rounded-xl p-5 mb-5" style={{ background: 'var(--surface-card)', border: '1px solid var(--border)' }}>
+          <h3 style={{ fontFamily: "'Instrument Sans', sans-serif", fontWeight: 700, fontSize: '14px', color: 'var(--text)', marginBottom: '16px' }}>
             Invitar nuevo usuario
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -149,25 +149,25 @@ export default function UsuariosPage() {
                         <button
                           onClick={() => saveEmail.mutate({ id: u.id, email: editEmail })}
                           disabled={saveEmail.isPending || !editEmail}
-                          style={{ color: '#34d399', background: 'none', border: 'none', cursor: 'pointer', padding: '4px' }}
+                          style={{ color: 'var(--green)', background: 'none', border: 'none', cursor: 'pointer', padding: '4px' }}
                         >
                           <Check size={14} />
                         </button>
-                        <button onClick={() => setEditing(null)} style={{ color: '#4a6080', background: 'none', border: 'none', cursor: 'pointer', padding: '4px' }}>
+                        <button onClick={() => setEditing(null)} style={{ color: 'var(--text-4)', background: 'none', border: 'none', cursor: 'pointer', padding: '4px' }}>
                           <X size={14} />
                         </button>
                       </div>
                     ) : (
-                      <span style={{ fontFamily: "'DM Sans', sans-serif", color: '#c5d5ea', fontSize: '13px' }}>
+                      <span style={{ fontFamily: "'DM Sans', sans-serif", color: 'var(--text-2)', fontSize: '13px' }}>
                         {u.email}
-                        {isMe && <span style={{ marginLeft: '8px', fontSize: '11px', color: '#2e4259' }}>(vos)</span>}
+                        {isMe && <span style={{ marginLeft: '8px', fontSize: '11px', color: 'var(--text-5)' }}>(vos)</span>}
                       </span>
                     )}
                   </td>
 
                   <td><RoleBadge role={u.role} /></td>
 
-                  <td style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '12px', color: '#3a5570' }}>
+                  <td style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '12px', color: 'var(--text-4)' }}>
                     {u.last_sign_in_at ? new Date(u.last_sign_in_at).toLocaleDateString('es-AR') : '—'}
                   </td>
 
@@ -190,13 +190,13 @@ export default function UsuariosPage() {
                           onClick={() => startEdit(u)}
                           title="Editar email"
                           style={{
-                            border: '1px solid #162030', color: '#4a6080',
+                            border: '1px solid var(--border)', color: 'var(--text-4)',
                             background: 'transparent', padding: '5px 8px',
                             borderRadius: '6px', cursor: 'pointer',
                             transition: 'border-color 0.15s, color 0.15s',
                           }}
-                          onMouseEnter={e => { e.currentTarget.style.borderColor = '#2879ff'; e.currentTarget.style.color = '#2879ff' }}
-                          onMouseLeave={e => { e.currentTarget.style.borderColor = '#253b54'; e.currentTarget.style.color = '#4a6080' }}
+                          onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--accent)'; e.currentTarget.style.color = 'var(--accent)' }}
+                          onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.color = 'var(--text-4)' }}
                         >
                           <Pencil size={12} />
                         </button>
@@ -212,7 +212,7 @@ export default function UsuariosPage() {
                             >Sí</button>
                             <button
                               onClick={() => setConfirmDelete(null)}
-                              style={{ fontSize: '11px', padding: '4px 8px', borderRadius: '5px', color: '#4a6080', border: '1px solid #162030', background: 'transparent', cursor: 'pointer', fontFamily: "'DM Sans', sans-serif" }}
+                              style={{ fontSize: '11px', padding: '4px 8px', borderRadius: '5px', color: 'var(--text-4)', border: '1px solid var(--border)', background: 'transparent', cursor: 'pointer', fontFamily: "'DM Sans', sans-serif" }}
                             >No</button>
                           </div>
                         ) : (
@@ -239,7 +239,7 @@ export default function UsuariosPage() {
             })}
             {usuarios.length === 0 && (
               <tr>
-                <td colSpan={4} style={{ padding: '52px', textAlign: 'center', fontFamily: "'DM Sans', sans-serif", color: '#2e4259', fontSize: '13px' }}>
+                <td colSpan={4} style={{ padding: '52px', textAlign: 'center', fontFamily: "'DM Sans', sans-serif", color: 'var(--text-5)', fontSize: '13px' }}>
                   No hay usuarios
                 </td>
               </tr>
@@ -257,7 +257,7 @@ function RoleBadge({ role }) {
     <span className="app-badge"
       style={isAdmin
         ? { background: 'rgba(212,168,83,0.09)', color: '#d4a853', border: '1px solid rgba(212,168,83,0.22)' }
-        : { background: '#080d18', color: '#4a6080', border: '1px solid #162030' }
+        : { background: 'var(--surface-2)', color: 'var(--text-4)', border: '1px solid var(--border)' }
       }
     >
       {isAdmin ? <ShieldCheck size={10} /> : <User size={10} />}

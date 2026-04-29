@@ -86,10 +86,12 @@ app.use('/api/productos', require('./routes/productos'));
 app.use('/api/facturas',  require('./routes/facturas'));
 app.use('/api/arca',      require('./routes/arca'));
 app.use('/api/usuarios',  require('./routes/usuarios'));
+app.use('/api/padron',    require('./routes/padron'));
 
 app.use((err, _req, res, _next) => {
-  console.error(err);
   const status = err.status || 500;
+  const isProd = process.env.NODE_ENV === 'production';
+  console.error(`[${new Date().toISOString()}] ${status} ${err.message}${isProd ? '' : '\n' + err.stack}`);
   const message = status < 500 ? (err.message || 'Error en la solicitud') : 'Error interno del servidor';
   res.status(status).json({ error: message });
 });

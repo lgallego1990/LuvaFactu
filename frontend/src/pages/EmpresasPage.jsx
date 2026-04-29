@@ -1,4 +1,5 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, useCallback } from 'react'
+import Modal from '../components/Modal'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Building2, Plus, Upload, Wifi, CheckCircle, XCircle, Edit2, Trash2 } from 'lucide-react'
 import api from '../lib/api'
@@ -6,15 +7,16 @@ import useAuthStore from '../store/auth'
 
 const EMPTY = { razon_social: '', cuit: '', punto_venta: 1, condicion_iva: 'RI', domicilio: '', email: '', telefono: '', production: false, ingresos_brutos: '', fecha_inicio_actividades: '' }
 
-const inpStyle = { background: 'rgba(10,18,32,0.9)', border: '1px solid #253b54', color: '#c5d5ea', fontFamily: "'DM Sans', sans-serif" }
-const inpCls   = 'w-full rounded-lg px-3 py-2 text-sm outline-none text-white'
-const focus    = e => { e.target.style.borderColor = '#2879ff'; e.target.style.boxShadow = '0 0 0 3px rgba(40,121,255,0.09)' }
-const blur     = e => { e.target.style.borderColor = '#253b54'; e.target.style.boxShadow = 'none' }
+const inpStyle = { background: 'var(--surface-input)', border: '1px solid var(--border-2)', color: 'var(--text-2)', fontFamily: "'DM Sans', sans-serif" }
+const inpCls   = 'w-full rounded-lg px-3 py-2 text-sm outline-none'
+const focus    = e => { e.target.style.borderColor = 'var(--accent)'; e.target.style.boxShadow = '0 0 0 3px var(--accent-dim)' }
+const blur     = e => { e.target.style.borderColor = ''; e.target.style.boxShadow = 'none' }
 
-function DarkInput({ value, onChange, type = 'text', placeholder, required }) {
+function DarkInput({ value, onChange, onBlur: onBlurProp, type = 'text', placeholder, required }) {
+  const handleBlur = (e) => { blur(e); onBlurProp?.() }
   return (
     <input type={type} value={value} onChange={onChange} placeholder={placeholder} required={required}
-      className={inpCls} style={inpStyle} onFocus={focus} onBlur={blur} />
+      className={inpCls} style={inpStyle} onFocus={focus} onBlur={handleBlur} />
   )
 }
 function DarkSelect({ value, onChange, children }) {
@@ -162,15 +164,49 @@ export default function EmpresasPage() {
 }
 
 function EmpresaForm({ initial, onSave, loading, error }) {
-  const [d, setD] = useState(initial)
+  const [d, setD]      = useState(initial)
+  const [padronState, setPadronState] = useState({ loading: false, ok: null })
   const set = (k, v) => setD(p => ({ ...p, [k]: v }))
+
+  const buscarEnPadron = useCallback(async (cuit) => {
+    const digits = (cuit || '').replace(/\D/g, '')
+    if (digits.length !== 11) return
+    setPadronState({ loading: true, ok: null })
+    try {
+      const data = await api.get(`/api/padron/${digits}`)
+      setD(p => ({
+        ...p,
+        razon_social:  p.razon_social  || data.razon_social,
+        domicilio:     p.domicilio     || data.domicilio,
+        condicion_iva: data.condicion_iva,
+      }))
+      setPadronState({ loading: false, ok: true })
+    } catch {
+      setPadronState({ loading: false, ok: false })
+    }
+  }, [])
+
   return (
     <form onSubmit={e => { e.preventDefault(); onSave(d) }} className="space-y-3">
       <Field label="Razón Social">
         <DarkInput required value={d.razon_social} onChange={e => set('razon_social', e.target.value)} />
       </Field>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="CUIT"><DarkInput value={d.cuit} onChange={e => set('cuit', e.target.value)} placeholder="20-12345678-9" /></Field>
+        <Field label={
+          <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            CUIT
+            {padronState.loading && <span style={{ fontSize: '10px', color: '#6b8cb8', fontWeight: 400 }}>consultando ARCA...</span>}
+            {padronState.ok === true  && <span style={{ fontSize: '10px', color: '#4ade80', fontWeight: 400 }}>✓ autocompletado</span>}
+            {padronState.ok === false && <span style={{ fontSize: '10px', color: '#f87171', fontWeight: 400 }}>no encontrado</span>}
+          </span>
+        }>
+          <DarkInput
+            value={d.cuit}
+            onChange={e => { set('cuit', e.target.value); setPadronState({ loading: false, ok: null }) }}
+            onBlur={() => buscarEnPadron(d.cuit)}
+            placeholder="20-12345678-9"
+          />
+        </Field>
         <Field label="Punto de Venta"><DarkInput type="number" value={d.punto_venta} onChange={e => set('punto_venta', +e.target.value)} /></Field>
       </div>
       <Field label="Condición IVA">
@@ -194,7 +230,7 @@ function EmpresaForm({ initial, onSave, loading, error }) {
         <Field label="Ingresos Brutos"><DarkInput value={d.ingresos_brutos||''} onChange={e => set('ingresos_brutos', e.target.value)} placeholder="Nro. IIBB" /></Field>
         <Field label="Inicio Actividades"><DarkInput type="date" value={d.fecha_inicio_actividades||''} onChange={e => set('fecha_inicio_actividades', e.target.value)} /></Field>
       </div>
-      <label className="flex items-center gap-2 text-sm cursor-pointer" style={{ color: '#4a6080', fontFamily: "'DM Sans', sans-serif" }}>
+      <label className="flex items-center gap-2 text-sm cursor-pointer" style={{ color: 'var(--text-4)', fontFamily: "'DM Sans', sans-serif" }}>
         <input type="checkbox" checked={!!d.production} onChange={e => set('production', e.target.checked)} className="rounded" />
         Modo Producción
       </label>
@@ -225,10 +261,10 @@ function CertUploader({ empresaId, onDone }) {
   return (
     <div className="space-y-3">
       <Field label="Certificado (.crt)">
-        <input type="file" accept=".crt,.pem" ref={certRef} className="text-sm" style={{ color: '#8a9db8', fontFamily: "'DM Sans', sans-serif" }} />
+        <input type="file" accept=".crt,.pem" ref={certRef} className="text-sm" style={{ color: 'var(--text-3)', fontFamily: "'DM Sans', sans-serif" }} />
       </Field>
       <Field label="Clave privada (.key)">
-        <input type="file" accept=".key,.pem" ref={keyRef} className="text-sm" style={{ color: '#8a9db8', fontFamily: "'DM Sans', sans-serif" }} />
+        <input type="file" accept=".key,.pem" ref={keyRef} className="text-sm" style={{ color: 'var(--text-3)', fontFamily: "'DM Sans', sans-serif" }} />
       </Field>
       {error  && <p className="text-sm" style={{ color: '#f87171', fontFamily: "'DM Sans', sans-serif" }}>{error}</p>}
       {status && <p className="text-sm" style={{ color: '#34d399', fontFamily: "'DM Sans', sans-serif" }}>{status}</p>}
@@ -248,16 +284,3 @@ function Field({ label, children }) {
   )
 }
 
-function Modal({ title, onClose, children }) {
-  return (
-    <div className="app-modal-backdrop">
-      <div className="app-modal">
-        <div className="app-modal-header">
-          <h3 className="app-modal-title">{title}</h3>
-          <button onClick={onClose} className="app-modal-close">&times;</button>
-        </div>
-        <div className="app-modal-body">{children}</div>
-      </div>
-    </div>
-  )
-}

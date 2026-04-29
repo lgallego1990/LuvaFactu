@@ -1,10 +1,91 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import useAuthStore from '../store/auth'
+import useThemeStore from '../store/theme'
 
 const STYLES = `
   @import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&family=JetBrains+Mono:wght@400&family=Cormorant:ital,wght@1,400&display=swap');
 
+  /* ── Variables: modo oscuro (default) ── */
+  .lx-root {
+    --lx-bg:           #030810;
+    --lx-card-bg:      rgba(5, 11, 26, 0.86);
+    --lx-card-border:  rgba(255,255,255,0.07);
+    --lx-card-shadow:  0 48px 110px rgba(0,0,0,0.75);
+    --lx-card-inset:   inset 0 1px 0 rgba(255,255,255,0.06);
+    --lx-accent:       rgba(40,121,255,0.10);
+    --lx-title:        rgba(255,255,255,0.92);
+    --lx-subtitle:     rgba(255,255,255,0.58);
+    --lx-label:        rgba(255,255,255,0.62);
+    --lx-sep:          rgba(40,121,255,0.20);
+    --lx-input-bg:     rgba(255,255,255,0.042);
+    --lx-input-border: rgba(255,255,255,0.09);
+    --lx-input-text:   #ffffff;
+    --lx-input-ph:     rgba(255,255,255,0.18);
+    --lx-input-focus-border: rgba(60,130,255,0.65);
+    --lx-input-focus-bg:     rgba(255,255,255,0.07);
+    --lx-input-focus-ring:   rgba(40,121,255,0.14);
+    --lx-eye:          rgba(255,255,255,0.30);
+    --lx-eye-hover:    rgba(255,255,255,0.70);
+    --lx-security:     rgba(255,255,255,0.46);
+    --lx-footer:       rgba(255,255,255,0.38);
+    --lx-toggle-bg:    rgba(255,255,255,0.07);
+    --lx-toggle-border:rgba(255,255,255,0.11);
+    --lx-toggle-icon:  rgba(255,255,255,0.55);
+
+    /* gradientes del fondo */
+    --lx-fluid1: rgba(0,55,210,0.92);
+    --lx-fluid2: rgba(0,140,200,0.80);
+    --lx-fluid3: rgba(0,20,130,0.78);
+    --lx-fluid4: rgba(0,190,240,0.65);
+    --lx-fluid5: rgba(0,35,175,0.75);
+    --lx-fluid6: rgba(0,70,155,0.50);
+    --lx-acc1:   rgba(0,210,255,0.50);
+    --lx-acc2:   rgba(80,160,255,0.40);
+    --lx-acc3:   rgba(0,150,240,0.50);
+    --lx-vignette: rgba(2,5,16,0.60);
+  }
+
+  /* ── Variables: modo día ── */
+  .lx-root.lx-day {
+    --lx-bg:           #ddeeff;
+    --lx-card-bg:      rgba(255, 255, 255, 0.82);
+    --lx-card-border:  rgba(30,80,200,0.12);
+    --lx-card-shadow:  0 40px 90px rgba(0,60,180,0.15);
+    --lx-card-inset:   inset 0 1px 0 rgba(255,255,255,0.85);
+    --lx-accent:       rgba(40,121,255,0.12);
+    --lx-title:        rgba(10, 28, 80, 0.92);
+    --lx-subtitle:     rgba(20, 50, 130, 0.62);
+    --lx-label:        rgba(20, 50, 130, 0.68);
+    --lx-sep:          rgba(40,121,255,0.18);
+    --lx-input-bg:     rgba(20,60,180,0.04);
+    --lx-input-border: rgba(20,60,180,0.14);
+    --lx-input-text:   #0c1e60;
+    --lx-input-ph:     rgba(20,60,180,0.28);
+    --lx-input-focus-border: rgba(30,100,255,0.55);
+    --lx-input-focus-bg:     rgba(20,60,180,0.07);
+    --lx-input-focus-ring:   rgba(40,121,255,0.12);
+    --lx-eye:          rgba(20,60,180,0.35);
+    --lx-eye-hover:    rgba(20,60,180,0.75);
+    --lx-security:     rgba(20, 50, 130, 0.52);
+    --lx-footer:       rgba(20, 50, 130, 0.40);
+    --lx-toggle-bg:    rgba(20,60,180,0.07);
+    --lx-toggle-border:rgba(20,60,180,0.14);
+    --lx-toggle-icon:  rgba(20,60,180,0.60);
+
+    --lx-fluid1: rgba(100,170,255,0.65);
+    --lx-fluid2: rgba(60,140,255,0.55);
+    --lx-fluid3: rgba(130,190,255,0.60);
+    --lx-fluid4: rgba(0,180,255,0.45);
+    --lx-fluid5: rgba(80,150,255,0.50);
+    --lx-fluid6: rgba(150,210,255,0.40);
+    --lx-acc1:   rgba(180,220,255,0.55);
+    --lx-acc2:   rgba(100,170,255,0.40);
+    --lx-acc3:   rgba(60,160,255,0.45);
+    --lx-vignette: rgba(180,210,255,0.30);
+  }
+
+  /* ── Root ── */
   .lx-root {
     min-height: 100vh;
     display: flex;
@@ -13,9 +94,10 @@ const STYLES = `
     padding: 24px;
     position: relative;
     overflow: hidden;
-    background: #030810;
+    background: var(--lx-bg);
     font-family: 'DM Sans', sans-serif;
     -webkit-font-smoothing: antialiased;
+    transition: background 0.5s ease;
   }
 
   /* ── Fondo fluido ── */
@@ -24,22 +106,23 @@ const STYLES = `
   .lx-fluid-base {
     position: absolute; inset: -30%;
     background:
-      radial-gradient(ellipse 70% 60% at 15% 25%, rgba(0,55,210,0.92)  0%, transparent 55%),
-      radial-gradient(ellipse 55% 75% at 85% 75%, rgba(0,140,200,0.80)  0%, transparent 50%),
-      radial-gradient(ellipse 80% 45% at 50% 5%,  rgba(0,20,130,0.78)   0%, transparent 55%),
-      radial-gradient(ellipse 45% 65% at 75% 25%, rgba(0,190,240,0.65)  0%, transparent 45%),
-      radial-gradient(ellipse 60% 55% at 10% 85%, rgba(0,35,175,0.75)   0%, transparent 50%),
-      radial-gradient(ellipse 50% 50% at 50% 55%, rgba(0,70,155,0.50)   0%, transparent 60%);
+      radial-gradient(ellipse 70% 60% at 15% 25%, var(--lx-fluid1) 0%, transparent 55%),
+      radial-gradient(ellipse 55% 75% at 85% 75%, var(--lx-fluid2) 0%, transparent 50%),
+      radial-gradient(ellipse 80% 45% at 50%  5%, var(--lx-fluid3) 0%, transparent 55%),
+      radial-gradient(ellipse 45% 65% at 75% 25%, var(--lx-fluid4) 0%, transparent 45%),
+      radial-gradient(ellipse 60% 55% at 10% 85%, var(--lx-fluid5) 0%, transparent 50%),
+      radial-gradient(ellipse 50% 50% at 50% 55%, var(--lx-fluid6) 0%, transparent 60%);
     filter: blur(38px) saturate(1.9);
     animation: lx-fluid 28s ease-in-out infinite alternate;
+    transition: filter 0.5s ease;
   }
 
   .lx-fluid-accent {
     position: absolute; inset: -20%;
     background:
-      radial-gradient(ellipse 30% 30% at 30% 60%, rgba(0,210,255,0.50) 0%, transparent 50%),
-      radial-gradient(ellipse 25% 35% at 70% 40%, rgba(80,160,255,0.40) 0%, transparent 45%),
-      radial-gradient(ellipse 20% 25% at 20% 30%, rgba(0,150,240,0.50) 0%, transparent 45%);
+      radial-gradient(ellipse 30% 30% at 30% 60%, var(--lx-acc1) 0%, transparent 50%),
+      radial-gradient(ellipse 25% 35% at 70% 40%, var(--lx-acc2) 0%, transparent 45%),
+      radial-gradient(ellipse 20% 25% at 20% 30%, var(--lx-acc3) 0%, transparent 45%);
     filter: blur(22px);
     animation: lx-fluid-2 20s ease-in-out infinite alternate;
   }
@@ -51,12 +134,12 @@ const STYLES = `
     mix-blend-mode: overlay;
   }
 
-  /* Viñeta oscura en los bordes */
   .lx-bg::after {
     content: '';
     position: absolute; inset: 0;
-    background: radial-gradient(ellipse 80% 80% at 50% 50%, transparent 40%, rgba(2,5,16,0.6) 100%);
+    background: radial-gradient(ellipse 80% 80% at 50% 50%, transparent 40%, var(--lx-vignette) 100%);
     pointer-events: none;
+    transition: background 0.5s ease;
   }
 
   @keyframes lx-fluid {
@@ -76,19 +159,23 @@ const STYLES = `
     position: relative;
     width: 100%;
     max-width: 440px;
-    background: rgba(5, 11, 26, 0.86);
-    border: 1px solid rgba(255,255,255,0.07);
+    background: var(--lx-card-bg);
+    border: 1px solid var(--lx-card-border);
     border-radius: 22px;
-    padding: 0 38px 34px;
+    padding: 34px 38px;
     backdrop-filter: blur(28px);
     -webkit-backdrop-filter: blur(28px);
     box-shadow:
-      0 0 0 1px rgba(40,121,255,0.10),
-      0 48px 110px rgba(0,0,0,0.75),
-      inset 0 1px 0 rgba(255,255,255,0.06);
+      0 0 0 1px var(--lx-accent),
+      var(--lx-card-shadow),
+      var(--lx-card-inset);
     animation: lx-card-in 0.75s cubic-bezier(0.22,1,0.36,1) forwards;
     opacity: 0;
     transform: translateY(24px);
+    transition:
+      background 0.45s ease,
+      border-color 0.45s ease,
+      box-shadow 0.45s ease;
   }
 
   /* Línea de acento en el top de la card */
@@ -101,32 +188,38 @@ const STYLES = `
     border-radius: 1px;
   }
 
-  /* Glow suave arriba de la card */
-  .lx-card::after {
-    content: '';
-    position: absolute;
-    top: -40px; left: 10%; right: 10%;
-    height: 80px;
-    background: radial-gradient(ellipse 80% 100% at 50% 100%, rgba(40,121,255,0.18), transparent);
-    pointer-events: none;
-  }
-
   @keyframes lx-card-in {
     to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── Toggle de tema ── */
+  .lx-theme-toggle {
+    position: absolute;
+    top: 14px; right: 14px;
+    width: 32px; height: 32px;
+    background: var(--lx-toggle-bg);
+    border: 1px solid var(--lx-toggle-border);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--lx-toggle-icon);
+    transition: background 0.25s, border-color 0.25s, color 0.25s, transform 0.2s;
+  }
+  .lx-theme-toggle:hover {
+    transform: scale(1.1) rotate(15deg);
+    color: var(--lx-eye-hover);
   }
 
   /* ── Logo ── */
   .lx-logo {
     display: flex;
     justify-content: center;
-    margin: 0 -38px 22px;
-    padding: 32px 38px 14px;
-    border-radius: 22px 22px 0 0;
+    padding: 0 0 18px;
     opacity: 0;
     animation: lx-up 0.6s ease 0.2s forwards;
   }
   .lx-logo img {
-    width: 68%;
+    width: 64%;
     height: auto;
     object-fit: contain;
     display: block;
@@ -139,33 +232,36 @@ const STYLES = `
     font-style: italic;
     font-size: 24px;
     font-weight: 400;
-    color: rgba(255,255,255,0.92);
+    color: var(--lx-title);
     text-align: center;
     letter-spacing: 0.015em;
     opacity: 0;
     animation: lx-up 0.6s ease 0.35s forwards;
+    transition: color 0.45s ease;
   }
 
   .lx-subtitle {
     font-family: 'Instrument Sans', sans-serif;
     font-size: 9.5px;
     font-weight: 600;
-    color: rgba(255,255,255,0.22);
+    color: var(--lx-subtitle);
     text-align: center;
     margin-top: 6px;
     letter-spacing: 0.28em;
     text-transform: uppercase;
     opacity: 0;
     animation: lx-up 0.6s ease 0.42s forwards;
+    transition: color 0.45s ease;
   }
 
   /* ── Separador ── */
   .lx-sep {
     height: 1px;
-    background: linear-gradient(90deg, transparent, rgba(40,121,255,0.2) 30%, rgba(40,121,255,0.2) 70%, transparent);
-    margin: 24px 0;
+    background: linear-gradient(90deg, transparent, var(--lx-sep) 30%, var(--lx-sep) 70%, transparent);
+    margin: 22px 0;
     opacity: 0;
     animation: lx-fade 0.6s ease 0.48s forwards;
+    transition: background 0.45s ease;
   }
 
   /* ── Campos ── */
@@ -179,40 +275,42 @@ const STYLES = `
     font-family: 'Instrument Sans', sans-serif;
     font-size: 9.5px; font-weight: 700;
     letter-spacing: 0.20em; text-transform: uppercase;
-    color: rgba(255,255,255,0.32);
+    color: var(--lx-label);
     margin-bottom: 9px;
+    transition: color 0.45s ease;
   }
 
   .lx-input-wrap { position: relative; }
 
   .lx-input {
     width: 100%;
-    background: rgba(255,255,255,0.042);
-    border: 1px solid rgba(255,255,255,0.08);
+    background: var(--lx-input-bg);
+    border: 1px solid var(--lx-input-border);
     border-radius: 11px;
     padding: 13px 16px;
     font-family: 'DM Sans', sans-serif;
     font-size: 14px;
-    color: #ffffff;
+    color: var(--lx-input-text);
     outline: none;
-    transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    transition: border-color 0.2s, box-shadow 0.2s, background 0.2s, color 0.45s;
     -webkit-appearance: none;
+    box-sizing: border-box;
   }
-  .lx-input::placeholder { color: rgba(255,255,255,0.15); }
+  .lx-input::placeholder { color: var(--lx-input-ph); }
   .lx-input:focus {
-    border-color: rgba(60,130,255,0.65);
-    background: rgba(255,255,255,0.07);
-    box-shadow: 0 0 0 3px rgba(40,121,255,0.14);
+    border-color: var(--lx-input-focus-border);
+    background: var(--lx-input-focus-bg);
+    box-shadow: 0 0 0 3px var(--lx-input-focus-ring);
   }
   .lx-input-pw { padding-right: 46px; }
 
   .lx-eye {
     position: absolute; right: 13px; top: 50%; transform: translateY(-50%);
     background: none; border: none; padding: 5px; cursor: pointer;
-    color: rgba(255,255,255,0.25); display: flex; align-items: center;
+    color: var(--lx-eye); display: flex; align-items: center;
     transition: color 0.15s;
   }
-  .lx-eye:hover { color: rgba(255,255,255,0.65); }
+  .lx-eye:hover { color: var(--lx-eye-hover); }
 
   /* ── Error ── */
   .lx-error {
@@ -249,7 +347,6 @@ const STYLES = `
     background: linear-gradient(135deg, rgba(255,255,255,0.12) 0%, transparent 55%);
     pointer-events: none;
   }
-  /* Shimmer sweep */
   .lx-btn::after {
     content: '';
     position: absolute; top: 0; left: -100%;
@@ -282,22 +379,24 @@ const STYLES = `
     margin-top: 20px;
     font-family: 'DM Sans', sans-serif;
     font-size: 10.5px;
-    color: rgba(255,255,255,0.16);
+    color: var(--lx-security);
     letter-spacing: 0.04em;
     opacity: 0;
     animation: lx-fade 0.6s ease 0.9s forwards;
+    transition: color 0.45s ease;
   }
 
   /* ── Footer ── */
   .lx-footer {
     margin-top: 8px;
     font-size: 10.5px;
-    color: rgba(255,255,255,0.14);
+    color: var(--lx-footer);
     text-align: center;
     letter-spacing: 0.06em;
     font-family: 'DM Sans', sans-serif;
     opacity: 0;
     animation: lx-fade 0.6s ease 1.0s forwards;
+    transition: color 0.45s ease;
   }
 
   @keyframes lx-up {
@@ -310,12 +409,39 @@ const STYLES = `
   }
 `
 
+/* Ícono Sol */
+function IconSun() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="5"/>
+      <line x1="12" y1="1" x2="12" y2="3"/>
+      <line x1="12" y1="21" x2="12" y2="23"/>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+      <line x1="1" y1="12" x2="3" y2="12"/>
+      <line x1="21" y1="12" x2="23" y2="12"/>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+    </svg>
+  )
+}
+
+/* Ícono Luna */
+function IconMoon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+    </svg>
+  )
+}
+
 export default function LoginPage() {
   const [email, setEmail]       = useState('')
   const [password, setPassword] = useState('')
   const [showPw, setShowPw]     = useState(false)
   const [error, setError]       = useState('')
   const [loading, setLoading]   = useState(false)
+  const { dayMode, toggle }     = useThemeStore()
   const login    = useAuthStore(s => s.login)
   const navigate = useNavigate()
 
@@ -336,7 +462,7 @@ export default function LoginPage() {
   return (
     <>
       <style>{STYLES}</style>
-      <div className="lx-root">
+      <div className={`lx-root${dayMode ? ' lx-day' : ''}`}>
 
         <div className="lx-bg">
           <div className="lx-fluid-base" />
@@ -345,6 +471,17 @@ export default function LoginPage() {
         </div>
 
         <div className="lx-card">
+
+          {/* Toggle modo día/noche */}
+          <button
+            type="button"
+            className="lx-theme-toggle"
+            onClick={toggle}
+            aria-label={dayMode ? 'Modo noche' : 'Modo día'}
+            title={dayMode ? 'Cambiar a modo noche' : 'Cambiar a modo día'}
+          >
+            {dayMode ? <IconMoon /> : <IconSun />}
+          </button>
 
           <div className="lx-logo">
             <img src="/Logo LUVA final sin margenes.png" alt="LUVA" />

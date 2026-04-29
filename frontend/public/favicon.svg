@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1040c0"/>
+      <stop offset="100%" stop-color="#071e6e"/>
+    </linearGradient>
+    <linearGradient id="dot" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5ab4ff"/>
+      <stop offset="100%" stop-color="#2277f0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Fondo -->
+  <rect width="64" height="64" rx="13" fill="url(#bg)"/>
+
+  <!-- Letra L bold centrada, levemente subida para dar lugar al punto -->
+  <text
+    x="20" y="50"
+    font-family="'Arial Black', 'Helvetica Neue', Arial, sans-serif"
+    font-weight="900"
+    font-size="46"
+    fill="white"
+  >L</text>
+
+  <!-- Punto de acento — firma visual LUVA -->
+  <circle cx="46" cy="47" r="6" fill="url(#dot)"/>
+</svg>

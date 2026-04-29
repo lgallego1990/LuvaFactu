@@ -11,7 +11,8 @@ async function listar(req, res, next) {
     let q = supabase.from('clientes').select('*').eq('activo', true).order('razon_social').limit(2000);
     if (req.query.search) {
       const search = String(req.query.search).trim().slice(0, 100);
-      q = q.or(`razon_social.ilike.%${search}%,cuit.ilike.%${search}%,dni.ilike.%${search}%`);
+      const s = search.replace(/[%_\\]/g, c => `\\${c}`);
+      q = q.or(`razon_social.ilike.%${s}%,cuit.ilike.%${s}%,dni.ilike.%${s}%`);
     }
     const { data, error } = await q;
     if (error) throw error;

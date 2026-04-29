@@ -1,4 +1,5 @@
 const supabase = require('../utils/supabase');
+const { getEmpresaIds } = require('../utils/tenant');
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const validarUUID = (id, res) => {
@@ -8,8 +9,18 @@ const validarUUID = (id, res) => {
 
 async function listar(req, res, next) {
   try {
+    const isAdmin = req.user?.role === 'admin';
     let q = supabase.from('productos').select('*, empresas(id, razon_social)').eq('activo', true).order('descripcion').limit(2000);
-    if (req.query.empresa_id) q = q.eq('empresa_id', req.query.empresa_id);
+
+    if (req.query.empresa_id) {
+      q = q.eq('empresa_id', req.query.empresa_id);
+    } else if (!isAdmin) {
+      // Limitar a productos sin empresa (globales) o de empresas del usuario
+      const ids = await getEmpresaIds(req.user.id, false);
+      // Productos sin empresa_id son accesibles a todos; con empresa_id solo los del usuario
+      q = q.or(`empresa_id.is.null${ids.length ? `,empresa_id.in.(${ids.join(',')})` : ''}`);
+    }
+
     if (req.query.search) q = q.ilike('descripcion', `%${req.query.search}%`);
     const { data, error } = await q;
     if (error) throw error;

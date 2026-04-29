@@ -33,10 +33,10 @@ const SIN_IVA_TIPOS  = ['FC', 'NCC']
 const NC_TIPOS       = ['NCA', 'NCB', 'NCC']
 const COMPAT_TIPO    = { NCA: 'FA', NCB: 'FB', NCC: 'FC' }
 
-const inp    = { background: 'rgba(10,18,32,0.9)', border: '1px solid #253b54', color: '#c5d5ea', fontFamily: "'DM Sans', sans-serif" }
+const inp    = { background: 'var(--surface-input)', border: '1px solid var(--border-2)', color: 'var(--text-2)', fontFamily: "'DM Sans', sans-serif" }
 const inpCls = 'w-full rounded-lg px-3 py-2 text-sm outline-none'
-const focus  = e => { e.target.style.borderColor = '#2879ff'; e.target.style.boxShadow = '0 0 0 3px rgba(40,121,255,0.09)' }
-const blur   = e => { e.target.style.borderColor = '#253b54'; e.target.style.boxShadow = 'none' }
+const focus  = e => { e.target.style.borderColor = 'var(--accent)'; e.target.style.boxShadow = '0 0 0 3px var(--accent-dim)' }
+const blur   = e => { e.target.style.borderColor = ''; e.target.style.boxShadow = 'none' }
 
 function fmtMoney(n) { return new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2 }).format(n) }
 function fmtNro(pv, nr) { return `${String(pv).padStart(4,'0')}-${String(nr).padStart(8,'0')}` }
@@ -125,7 +125,7 @@ function Modal({ children, onClose }) {
   }, [])
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(6px)' }}>
-      <div className="w-full max-w-md rounded-2xl p-6" style={{ background: '#080d18', border: '1px solid #162030', boxShadow: '0 32px 72px rgba(0,0,0,0.6)' }}>
+      <div className="w-full max-w-md rounded-2xl p-6" style={{ background: 'var(--surface)', border: '1px solid var(--border-2)', boxShadow: '0 32px 72px rgba(0,0,0,0.4)' }}>
         {children}
       </div>
     </div>
@@ -174,25 +174,25 @@ function ClienteCombobox({ clientes, value, onChange }) {
         <div style={{
           position: 'absolute', top: 'calc(100% + 3px)', left: 0, right: 0,
           zIndex: 50,
-          background: '#070d1e',
-          border: '1px solid rgba(40,121,255,0.28)',
+          background: 'var(--surface)',
+          border: '1px solid var(--border-strong)',
           borderRadius: '8px',
           maxHeight: '220px', overflowY: 'auto',
-          boxShadow: '0 16px 40px rgba(0,0,0,0.7)',
+          boxShadow: '0 16px 40px rgba(0,0,0,0.25)',
         }}>
           {filtered.length === 0
-            ? <div style={{ padding: '12px 14px', fontFamily: "'IBM Plex Sans',sans-serif", fontSize: '12px', color: '#526f90' }}>Sin resultados</div>
+            ? <div style={{ padding: '12px 14px', fontFamily: "'DM Sans',sans-serif", fontSize: '12px', color: 'var(--text-4)' }}>Sin resultados</div>
             : filtered.map(c => (
               <div
                 key={c.id}
                 onMouseDown={() => handleSelect(c)}
-                style={{ padding: '10px 14px', cursor: 'pointer', borderBottom: '1px solid rgba(40,121,255,0.06)', background: c.id === value ? 'rgba(40,121,255,0.12)' : 'transparent', transition: 'background 0.1s' }}
-                onMouseEnter={e => e.currentTarget.style.background = 'rgba(40,121,255,0.08)'}
-                onMouseLeave={e => e.currentTarget.style.background = c.id === value ? 'rgba(40,121,255,0.12)' : 'transparent'}
+                style={{ padding: '10px 14px', cursor: 'pointer', borderBottom: '1px solid var(--border-subtle)', background: c.id === value ? 'var(--accent-dim)' : 'transparent', transition: 'background 0.1s' }}
+                onMouseEnter={e => e.currentTarget.style.background = 'var(--accent-dim)'}
+                onMouseLeave={e => e.currentTarget.style.background = c.id === value ? 'var(--accent-dim)' : 'transparent'}
               >
-                <div style={{ fontFamily: "'IBM Plex Sans',sans-serif", fontSize: '13px', color: '#c5d5ea' }}>{c.razon_social}</div>
+                <div style={{ fontFamily: "'DM Sans',sans-serif", fontSize: '13px', color: 'var(--text-2)' }}>{c.razon_social}</div>
                 {(c.cuit || c.dni) && (
-                  <div style={{ fontFamily: "'IBM Plex Mono',monospace", fontSize: '11px', color: '#526f90', marginTop: '2px' }}>
+                  <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '11px', color: 'var(--text-4)', marginTop: '2px' }}>
                     {c.cuit || c.dni}{c.condicion_iva ? ` · ${c.condicion_iva}` : ''}
                   </div>
                 )}
@@ -230,6 +230,7 @@ export default function NuevaFacturaPage() {
   const [showNuevoCliente, setShowNuevoCliente] = useState(false)
   const [showConfirmModal, setShowConfirmModal] = useState(false)
   const [emailDest, setEmailDest]       = useState('')
+  const [emailCc, setEmailCc]           = useState('')
   const [emailSending, setEmailSending] = useState(false)
   const [emailOk, setEmailOk]           = useState(false)
   const [emitting, setEmitting]         = useState(false)
@@ -341,7 +342,10 @@ export default function NuevaFacturaPage() {
   const handleEnviarEmail = async () => {
     setEmailSending(true)
     try {
-      await api.sendEmail(resultado.factura.id)
+      await api.sendEmail(resultado.factura.id, {
+        destinatario: emailDest || undefined,
+        cc: emailCc || undefined,
+      })
       setEmailOk(true)
     } catch (e) {
       alert('Error enviando email: ' + e.message)
@@ -359,7 +363,7 @@ export default function NuevaFacturaPage() {
     setCondicionVenta('Transferencia Bancaria')
     setItems([ITEM_EMPTY()])
     setObs(''); setError(''); setResultado(null)
-    setEmailDest(''); setEmailOk(false)
+    setEmailDest(''); setEmailCc(''); setEmailOk(false)
     setPreviewEmail(''); setPreviewEmailOk(false)
     setCatOpen(null)
     setStep('form')
@@ -371,54 +375,63 @@ export default function NuevaFacturaPage() {
     const pdfFilename = `LUVA${factura.tipo_cbte_key}${String(factura.nro_cbte).padStart(8,'0')}-${(factura.fecha||'').replace(/-/g,'')}.pdf`
     return (
       <div className="p-8 max-w-lg mx-auto">
-        <div className="rounded-2xl p-8 text-center" style={{ background: '#080d18', border: '1px solid #162030' }}>
+        <div className="rounded-2xl p-8 text-center" style={{ background: 'var(--surface-card)', border: '1px solid var(--border)' }}>
           <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-5"
             style={{ background: 'rgba(52,211,153,0.09)', border: '1px solid rgba(52,211,153,0.2)' }}>
             <CheckCircle size={30} style={{ color: '#34d399' }} />
           </div>
-          <h2 style={{ fontFamily: "'Instrument Sans', sans-serif", fontWeight: 700, fontSize: '20px', color: '#dde8f5', marginBottom: '6px' }}>
+          <h2 style={{ fontFamily: "'Instrument Sans', sans-serif", fontWeight: 700, fontSize: '20px', color: 'var(--text)', marginBottom: '6px' }}>
             ¡Factura emitida!
           </h2>
-          <p style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '13px', marginBottom: '24px', color: '#4a6080' }}>
+          <p style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '13px', marginBottom: '24px', color: 'var(--text-4)' }}>
             {factura.tipo_cbte_key} {fmtNro(factura.punto_venta, factura.nro_cbte)}
           </p>
 
-          <div className="rounded-xl p-4 text-left space-y-2.5 mb-6" style={{ background: 'rgba(5,8,15,0.8)', border: '1px solid #162030' }}>
-            <Row label="CAE"      value={<span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '12px', color: '#dde8f5' }}>{cae}</span>} />
+          <div className="rounded-xl p-4 text-left space-y-2.5 mb-6" style={{ background: 'var(--surface-2)', border: '1px solid var(--border)' }}>
+            <Row label="CAE"      value={<span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '12px', color: 'var(--text)' }}>{cae}</span>} />
             <Row label="Vto. CAE" value={dayjs(cae_vto).format('DD/MM/YYYY')} />
-            <Row label="Total"    value={<span style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 600, color: '#dde8f5' }}>$ {fmtMoney(factura.importe_total)}</span>} />
+            <Row label="Total"    value={<span style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 600, color: 'var(--text)' }}>$ {fmtMoney(factura.importe_total)}</span>} />
           </div>
 
-          {resultado?.cliente?.email ? (
-            !emailOk ? (
-              <div className="rounded-xl p-4 mb-5 text-left" style={{ background: 'rgba(5,8,15,0.8)', border: '1px solid #162030' }}>
-                <p style={{ fontFamily: "'Instrument Sans', sans-serif", fontWeight: 600, fontSize: '13px', color: '#dde8f5', marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <Mail size={14} /> Enviar al cliente
-                </p>
-                <div className="flex items-center justify-between gap-3">
-                  <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '12px', color: '#7a9abc' }}>
-                    {resultado.cliente.email}
-                  </p>
-                  <button
-                    onClick={handleEnviarEmail}
-                    disabled={emailSending}
-                    className="app-btn"
-                    style={{ fontSize: '12px', padding: '8px 14px', opacity: emailSending ? 0.5 : 1, flexShrink: 0 }}
-                  >
-                    <Send size={12} /> {emailSending ? 'Enviando...' : 'Enviar'}
-                  </button>
+          {emailOk ? (
+            <div className="rounded-xl p-3 mb-5 text-center" style={{ background: 'rgba(52,211,153,0.07)', border: '1px solid rgba(52,211,153,0.2)' }}>
+              <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '13px', color: '#34d399' }}>✓ Email enviado a {emailDest}</p>
+            </div>
+          ) : (
+            <div className="rounded-xl p-4 mb-5 text-left space-y-3" style={{ background: 'var(--surface-2)', border: '1px solid var(--border)' }}>
+              <p style={{ fontFamily: "'Instrument Sans', sans-serif", fontWeight: 600, fontSize: '13px', color: 'var(--text)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Mail size={14} /> Enviar al cliente
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="app-label">Para</label>
+                  <input
+                    type="email" value={emailDest} onChange={e => setEmailDest(e.target.value)}
+                    placeholder="email@cliente.com"
+                    className="w-full rounded-lg px-3 py-2 text-sm outline-none"
+                    style={{ background: 'var(--surface-input)', border: '1px solid var(--border-2)', color: 'var(--text-2)', fontFamily: "'DM Sans', sans-serif" }}
+                  />
+                </div>
+                <div>
+                  <label className="app-label">CC <span style={{ color: 'var(--text-5)', fontWeight: 400 }}>(opcional)</span></label>
+                  <input
+                    type="email" value={emailCc} onChange={e => setEmailCc(e.target.value)}
+                    placeholder="copia@ejemplo.com"
+                    className="w-full rounded-lg px-3 py-2 text-sm outline-none"
+                    style={{ background: 'var(--surface-input)', border: '1px solid var(--border-2)', color: 'var(--text-2)', fontFamily: "'DM Sans', sans-serif" }}
+                  />
                 </div>
               </div>
-            ) : (
-              <div className="rounded-xl p-3 mb-5 text-center" style={{ background: 'rgba(52,211,153,0.07)', border: '1px solid rgba(52,211,153,0.2)' }}>
-                <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '13px', color: '#34d399' }}>✓ Email enviado a {resultado.cliente.email}</p>
+              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <button
+                  onClick={handleEnviarEmail}
+                  disabled={!emailDest || emailSending}
+                  className="app-btn"
+                  style={{ fontSize: '12px', padding: '8px 14px', opacity: (!emailDest || emailSending) ? 0.5 : 1 }}
+                >
+                  <Send size={12} /> {emailSending ? 'Enviando...' : 'Enviar'}
+                </button>
               </div>
-            )
-          ) : (
-            <div className="rounded-xl p-3 mb-5 text-center" style={{ background: 'rgba(40,121,255,0.04)', border: '1px solid rgba(40,121,255,0.1)' }}>
-              <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '12px', color: '#526f90' }}>
-                El cliente no tiene email registrado — agregalo en la sección Clientes para poder enviarlo.
-              </p>
             </div>
           )}
 
@@ -481,10 +494,10 @@ export default function NuevaFacturaPage() {
       <div className="p-8 max-w-3xl mx-auto">
         {showConfirmModal && (
           <Modal>
-            <h3 style={{ fontFamily: "'Instrument Sans', sans-serif", fontWeight: 700, fontSize: '17px', color: '#dde8f5', marginBottom: '8px' }}>
+            <h3 style={{ fontFamily: "'Instrument Sans', sans-serif", fontWeight: 700, fontSize: '17px', color: 'var(--text)', marginBottom: '8px' }}>
               Confirmar emisión
             </h3>
-            <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '13px', marginBottom: '20px', color: '#8a9db8' }}>
+            <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '13px', marginBottom: '20px', color: 'var(--text-3)' }}>
               ¿Confirmás el envío a ARCA? Esta acción no se puede deshacer.
             </p>
             <div className="flex gap-3 justify-end">
@@ -505,11 +518,11 @@ export default function NuevaFacturaPage() {
 
         <button onClick={() => setStep('form')}
           className="flex items-center gap-1.5 text-sm mb-5"
-          style={{ color: '#4a6080', background: 'none', border: 'none', cursor: 'pointer', fontFamily: "'DM Sans', sans-serif" }}
+          style={{ color: 'var(--text-4)', background: 'none', border: 'none', cursor: 'pointer', fontFamily: "'DM Sans', sans-serif" }}
         >
           <ArrowLeft size={14} /> Volver a editar
         </button>
-        <h2 style={{ fontFamily: "'Instrument Sans', sans-serif", fontWeight: 700, fontSize: '19px', color: '#dde8f5', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <h2 style={{ fontFamily: "'Instrument Sans', sans-serif", fontWeight: 700, fontSize: '19px', color: 'var(--text)', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}>
           <Eye size={18} style={{ color: '#2879ff' }} /> Vista previa
         </h2>
 
@@ -547,7 +560,7 @@ export default function NuevaFacturaPage() {
           <Section title="Ítems">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left" style={{ color: '#2e4259', fontSize: '10px', fontFamily: "'Instrument Sans', sans-serif", letterSpacing: '0.12em', textTransform: 'uppercase' }}>
+                <tr className="text-left" style={{ color: 'var(--text-5)', fontSize: '10px', fontFamily: "'Instrument Sans', sans-serif", letterSpacing: '0.12em', textTransform: 'uppercase' }}>
                   <th className="pb-2">Descripción</th>
                   <th className="pb-2 text-right w-16">Cant.</th>
                   <th className="pb-2 text-right w-24">Precio</th>
@@ -557,7 +570,7 @@ export default function NuevaFacturaPage() {
               </thead>
               <tbody>
                 {items.map(item => (
-                  <tr key={item.id} style={{ color: '#8a9db8', borderTop: '1px solid #162030' }}>
+                  <tr key={item.id} style={{ color: 'var(--text-3)', borderTop: '1px solid var(--border)' }}>
                     <td className="py-2" style={{ fontFamily: "'DM Sans', sans-serif" }}>{item.descripcion}</td>
                     <td className="py-2 text-right" style={{ fontFamily: "'JetBrains Mono', monospace" }}>{item.cantidad}</td>
                     <td className="py-2 text-right" style={{ fontFamily: "'JetBrains Mono', monospace" }}>$ {fmtMoney(item.precio_unitario)}</td>
@@ -567,19 +580,19 @@ export default function NuevaFacturaPage() {
                 ))}
               </tbody>
             </table>
-            <div className="mt-4 pt-3 space-y-1.5 max-w-xs ml-auto" style={{ borderTop: '1px solid #162030' }}>
+            <div className="mt-4 pt-3 space-y-1.5 max-w-xs ml-auto" style={{ borderTop: '1px solid var(--border)' }}>
               {!sinIVA && <Row label="Subtotal neto" value={`$ ${fmtMoney(totales.neto)}`} />}
               {!sinIVA && <Row label="IVA"           value={`$ ${fmtMoney(totales.iva)}`} />}
               <Row
-                label={<span style={{ fontFamily: "'Instrument Sans', sans-serif", fontWeight: 700, color: '#dde8f5' }}>TOTAL</span>}
-                value={<span style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 600, fontSize: '17px', color: '#dde8f5' }}>$ {fmtMoney(totales.total)}</span>}
+                label={<span style={{ fontFamily: "'Instrument Sans', sans-serif", fontWeight: 700, color: 'var(--text)' }}>TOTAL</span>}
+                value={<span style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 600, fontSize: '17px', color: 'var(--text)' }}>$ {fmtMoney(totales.total)}</span>}
               />
             </div>
           </Section>
 
           {observaciones && (
             <Section title="Observaciones">
-              <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '13px', color: '#8a9db8' }}>{observaciones}</p>
+              <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '13px', color: 'var(--text-3)' }}>{observaciones}</p>
             </Section>
           )}
         </div>
@@ -657,11 +670,11 @@ export default function NuevaFacturaPage() {
     <div className="p-8 max-w-4xl mx-auto">
       <button onClick={() => navigate('/facturas')}
         className="flex items-center gap-1.5 text-sm mb-5"
-        style={{ color: '#4a6080', background: 'none', border: 'none', cursor: 'pointer', fontFamily: "'DM Sans', sans-serif" }}
+        style={{ color: 'var(--text-4)', background: 'none', border: 'none', cursor: 'pointer', fontFamily: "'DM Sans', sans-serif" }}
       >
         <ArrowLeft size={14} /> Volver a facturas
       </button>
-      <h2 style={{ fontFamily: "'Instrument Sans', sans-serif", fontWeight: 700, fontSize: '19px', color: '#dde8f5', marginBottom: '20px' }}>
+      <h2 style={{ fontFamily: "'Instrument Sans', sans-serif", fontWeight: 700, fontSize: '19px', color: 'var(--text)', marginBottom: '20px' }}>
         Nueva factura
       </h2>
 
@@ -676,7 +689,7 @@ export default function NuevaFacturaPage() {
                 {empresasConCerts.map(e => <option key={e.id} value={e.id}>{e.razon_social}</option>)}
               </select>
               {empresaSeleccionada && (
-                <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '11px', marginTop: '5px', color: '#3a5570' }}>
+                <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '11px', marginTop: '5px', color: 'var(--text-4)' }}>
                   PV: <span style={{ fontFamily: "'JetBrains Mono', monospace" }}>{String(empresaSeleccionada.punto_venta).padStart(4,'0')}</span>
                   {' · '}
                   <span style={{ color: empresaSeleccionada.production ? '#fca5a5' : '#fbbf24' }}>
@@ -741,7 +754,7 @@ export default function NuevaFacturaPage() {
           </div>
 
           {concepto !== 1 && (
-            <div className="mt-4 pt-4 grid grid-cols-1 sm:grid-cols-3 gap-4" style={{ borderTop: '1px solid #162030' }}>
+            <div className="mt-4 pt-4 grid grid-cols-1 sm:grid-cols-3 gap-4" style={{ borderTop: '1px solid var(--border)' }}>
               <Field label="Período desde *">
                 <input type="date" required value={fchServDesde} onChange={e => setFchServDesde(e.target.value)} className={inpCls} style={inp} onFocus={focus} onBlur={blur} />
               </Field>
@@ -799,7 +812,7 @@ export default function NuevaFacturaPage() {
           </button>
         }>
           <div className={`grid gap-2 text-xs font-semibold uppercase px-1 mb-1`}
-            style={{ color: '#2e4259', gridTemplateColumns: sinIVA ? '4fr 1fr 2fr 1fr 0.5fr' : '4fr 1fr 2fr 1fr 1fr 0.5fr', fontFamily: "'Instrument Sans', sans-serif", letterSpacing: '0.12em', fontSize: '9.5px' }}>
+            style={{ color: 'var(--text-5)', gridTemplateColumns: sinIVA ? '4fr 1fr 2fr 1fr 0.5fr' : '4fr 1fr 2fr 1fr 1fr 0.5fr', fontFamily: "'Instrument Sans', sans-serif", letterSpacing: '0.12em', fontSize: '9.5px' }}>
             <div>Descripción *</div>
             <div>Cant.</div>
             <div className="text-right">{sinIVA ? 'Precio unitario' : 'Precio c/IVA'}</div>
@@ -864,14 +877,14 @@ export default function NuevaFacturaPage() {
                   </select>
                 )}
                 <div className="text-right text-xs font-semibold pt-2"
-                  style={{ fontFamily: "'JetBrains Mono', monospace", color: '#dde8f5' }}>
+                  style={{ fontFamily: "'JetBrains Mono', monospace", color: 'var(--text)' }}>
                   $ {fmtMoney(subtotal)}
                 </div>
                 <div className="text-center pt-1.5">
                   <button type="button" onClick={() => setItems(p => p.length > 1 ? p.filter(it => it.id !== item.id) : p)}
-                    style={{ color: '#2e4259', background: 'none', border: 'none', cursor: 'pointer', transition: 'color 0.15s' }}
-                    onMouseEnter={e => e.currentTarget.style.color = '#f87171'}
-                    onMouseLeave={e => e.currentTarget.style.color = '#2e4259'}
+                    style={{ color: 'var(--text-5)', background: 'none', border: 'none', cursor: 'pointer', transition: 'color 0.15s' }}
+                    onMouseEnter={e => e.currentTarget.style.color = 'var(--red)'}
+                    onMouseLeave={e => e.currentTarget.style.color = 'var(--text-5)'}
                   >
                     <Trash2 size={14} />
                   </button>
@@ -879,12 +892,12 @@ export default function NuevaFacturaPage() {
               </div>
             )
           })}
-          <div className="mt-4 pt-3 max-w-xs ml-auto space-y-1.5" style={{ borderTop: '1px solid #162030' }}>
+          <div className="mt-4 pt-3 max-w-xs ml-auto space-y-1.5" style={{ borderTop: '1px solid var(--border)' }}>
             {!sinIVA && <Row label="Subtotal neto" value={`$ ${fmtMoney(totales.neto)}`} />}
             {!sinIVA && <Row label="IVA"           value={`$ ${fmtMoney(totales.iva)}`} />}
             <Row
-              label={<span style={{ fontFamily: "'Instrument Sans', sans-serif", fontWeight: 700, color: '#dde8f5' }}>TOTAL</span>}
-              value={<span style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 600, fontSize: '17px', color: '#dde8f5' }}>$ {fmtMoney(totales.total)}</span>}
+              label={<span style={{ fontFamily: "'Instrument Sans', sans-serif", fontWeight: 700, color: 'var(--text)' }}>TOTAL</span>}
+              value={<span style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 600, fontSize: '17px', color: 'var(--text)' }}>$ {fmtMoney(totales.total)}</span>}
             />
           </div>
         </Section>
@@ -942,8 +955,8 @@ function Field({ label, children }) {
 function Row({ label, value }) {
   return (
     <div className="flex justify-between text-sm">
-      <span style={{ fontFamily: "'DM Sans', sans-serif", color: '#4a6080' }}>{label}</span>
-      <span style={{ fontFamily: "'JetBrains Mono', monospace", color: '#8a9db8' }}>{value}</span>
+      <span style={{ fontFamily: "'DM Sans', sans-serif", color: 'var(--text-4)' }}>{label}</span>
+      <span style={{ fontFamily: "'JetBrains Mono', monospace", color: 'var(--text-3)' }}>{value}</span>
     </div>
   )
 }
@@ -951,8 +964,8 @@ function Row({ label, value }) {
 function PreviewRow({ label, value }) {
   return (
     <div>
-      <p style={{ fontFamily: "'Instrument Sans', sans-serif", fontSize: '9.5px', fontWeight: 600, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#2e4259', marginBottom: '3px' }}>{label}</p>
-      <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '13px', color: '#c5d5ea' }}>{value || '—'}</p>
+      <p style={{ fontFamily: "'Instrument Sans', sans-serif", fontSize: '9.5px', fontWeight: 600, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--text-5)', marginBottom: '3px' }}>{label}</p>
+      <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '13px', color: 'var(--text-2)' }}>{value || '—'}</p>
     </div>
   )
 }

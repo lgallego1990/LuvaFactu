@@ -57,6 +57,95 @@
   --row-hover-border: rgba(40,121,255,0.18);
 }
 
+/* ── Tema día ─────────────────────────────────────────────────── */
+html.day {
+  --bg:            #eef3fb;
+  --surface:       #ffffff;
+  --surface-2:     #f4f7fd;
+  --surface-3:     #e8eef9;
+  --surface-card:  rgba(255,255,255,0.90);
+  --surface-input: rgba(248,251,255,0.96);
+
+  --border:        rgba(40,121,255,0.14);
+  --border-2:      rgba(40,121,255,0.22);
+  --border-strong: rgba(40,121,255,0.38);
+  --border-subtle: rgba(40,121,255,0.09);
+
+  --accent:        #2060e8;
+  --accent-h:      #3070f5;
+  --accent-dim:    rgba(32,96,232,0.08);
+  --accent-mid:    rgba(32,96,232,0.15);
+  --accent-glow:   rgba(32,96,232,0.25);
+
+  --gold:          #b8860b;
+  --gold-h:        #c89020;
+  --gold-dim:      rgba(184,134,11,0.08);
+  --gold-glow:     rgba(184,134,11,0.20);
+
+  --text:          #0c1a2e;
+  --text-2:        #1e3a5f;
+  --text-3:        #3a6090;
+  --text-4:        #5a80a8;
+  --text-5:        #8aaac8;
+
+  --green:         #0d9f6e;
+  --green-dim:     rgba(13,159,110,0.08);
+  --green-glow:    rgba(13,159,110,0.18);
+  --red:           #dc2626;
+  --red-dim:       rgba(220,38,38,0.07);
+  --red-glow:      rgba(220,38,38,0.18);
+  --yellow:        #b45309;
+  --yellow-dim:    rgba(180,83,9,0.07);
+  --yellow-glow:   rgba(180,83,9,0.18);
+
+  --row-odd:       rgba(255,255,255,0.80);
+  --row-even:      rgba(240,246,255,0.60);
+  --row-hover:     rgba(32,96,232,0.05);
+  --row-hover-border: rgba(32,96,232,0.22);
+}
+
+html.day body {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(ellipse 90% 55% at 8%   0%,   rgba(40,121,255,0.07) 0%, transparent 62%),
+    radial-gradient(ellipse 65% 45% at 92%  5%,   rgba(0,160,220,0.04)  0%, transparent 56%),
+    radial-gradient(ellipse 55% 70% at 50% 100%,  rgba(40,100,220,0.05) 0%, transparent 66%);
+  color: var(--text);
+}
+
+html.day body::after {
+  background-image:
+    linear-gradient(rgba(40,121,255,0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(40,121,255,0.028) 1px, transparent 1px);
+}
+
+/* Componentes con colores hard-coded en modo día */
+html.day .app-table thead tr {
+  background: linear-gradient(to bottom, rgba(235,243,255,0.98), rgba(228,238,255,0.98));
+}
+html.day .app-table th { color: var(--text-4); }
+
+html.day .app-input:focus {
+  background: rgba(255,255,255,0.98);
+}
+
+html.day .app-modal {
+  background: rgba(248,251,255,0.97);
+  box-shadow:
+    0 0 0 1px rgba(40,121,255,0.12),
+    0 40px 80px rgba(0,40,120,0.16),
+    inset 0 1px 0 rgba(255,255,255,0.9);
+}
+html.day .app-modal-header {
+  background: rgba(245,249,255,0.99);
+}
+html.day .app-modal-body { }
+
+html.day ::-webkit-scrollbar-thumb { background: rgba(40,121,255,0.22); }
+html.day ::-webkit-scrollbar-thumb:hover { background: rgba(40,121,255,0.38); }
+
+/* ── Fin tema día ─────────────────────────────────────────────── */
+
 *, *::before, *::after { box-sizing: border-box; }
 
 /* ── Body ───────────────────────────────────────────────────── */
@@ -312,7 +401,8 @@ body::after {
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   display: flex; align-items: center; justify-content: center;
-  z-index: 50; padding: 16px;
+  z-index: 50;
+  padding: 16px;
   animation: modal-in 0.18s ease;
 }
 @keyframes modal-in {
@@ -323,7 +413,8 @@ body::after {
   background: rgba(7,14,30,0.96);
   border: 1px solid var(--border-2);
   border-radius: 18px;
-  width: 100%; max-width: 460px; max-height: 90vh;
+  width: 100%; max-width: 460px;
+  max-height: calc(100vh - 32px);
   overflow-y: auto;
   box-shadow:
     0 0 0 1px var(--border-subtle),
@@ -341,6 +432,12 @@ body::after {
   display: flex; align-items: center; justify-content: space-between;
   padding: 22px 26px 18px;
   border-bottom: 1px solid var(--border);
+  position: sticky; top: 0;
+  background: rgba(7,14,30,0.98);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  z-index: 1;
+  border-radius: 18px 18px 0 0;
 }
 .app-modal-title {
   font-family: 'Instrument Sans', sans-serif;

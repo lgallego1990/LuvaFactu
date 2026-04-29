@@ -12,7 +12,7 @@ function createTransport() {
   });
 }
 
-async function enviarFactura(destinatario, factura, pdfBuffer) {
+async function enviarFactura(destinatario, factura, pdfBuffer, cc = null) {
   if (!destinatario || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(destinatario)) {
     throw new Error('Email de destinatario inválido');
   }
@@ -50,6 +50,7 @@ async function enviarFactura(destinatario, factura, pdfBuffer) {
   await transporter.sendMail({
     from,
     to:      destinatario,
+    ...(cc ? { cc } : {}),
     subject: subjectCliente,
     text:    cuerpo,
     attachments: [attachment],

@@ -8,5 +8,6 @@ router.get('/:id',                 ctrl.obtener);
 router.post('/',                   ctrl.emitir);
 router.get('/:id/pdf',             ctrl.descargarPDF);
 router.post('/:id/enviar-email',   ctrl.enviarEmail);
+router.patch('/:id/estado',        ctrl.actualizarEstado);
 
 module.exports = router;

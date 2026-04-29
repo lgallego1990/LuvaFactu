@@ -1,12 +1,18 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { FileText, Users, Package, Building2, LogOut, UserCog, LayoutDashboard } from 'lucide-react'
+import { FileText, Users, Package, Building2, LogOut, UserCog, LayoutDashboard, Sun, Moon } from 'lucide-react'
 import useAuthStore from '../../store/auth'
+import useThemeStore from '../../store/theme'
 
 export default function Layout() {
   const { user, role, logout } = useAuthStore()
+  const { dayMode, toggle }    = useThemeStore()
   const navigate = useNavigate()
   const isAdmin  = role === 'admin'
   const initial  = user?.email?.[0]?.toUpperCase() || '?'
+
+  const SB = dayMode
+    ? { bg: 'linear-gradient(180deg, #ffffff 0%, #f4f8ff 60%, #edf2ff 100%)', border: 'rgba(40,121,255,0.15)', glow: 'rgba(40,121,255,0.05)', text: '#5a80a8', textSub: 'rgba(80,120,180,0.5)' }
+    : { bg: 'linear-gradient(180deg, #060d1f 0%, #050b18 60%, #040910 100%)', border: 'rgba(40,121,255,0.11)', glow: 'rgba(40,121,255,0.08)', text: 'rgba(120,165,210,0.7)', textSub: 'rgba(82,111,144,0.55)' }
 
   const NAV = [
     { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
@@ -23,22 +29,23 @@ export default function Layout() {
       <aside style={{
         width: '224px', flexShrink: 0,
         display: 'flex', flexDirection: 'column',
-        background: 'linear-gradient(180deg, #060d1f 0%, #050b18 60%, #040910 100%)',
-        borderRight: '1px solid rgba(40,121,255,0.11)',
+        background: SB.bg,
+        borderRight: `1px solid ${SB.border}`,
         height: '100vh', position: 'relative', overflow: 'hidden',
+        transition: 'background 0.3s, border-color 0.3s',
       }}>
 
         {/* Glow superior */}
         <div style={{
           position: 'absolute', top: 0, left: 0, right: 0, height: '180px',
-          background: 'radial-gradient(ellipse 120% 100% at 50% 0%, rgba(40,121,255,0.08) 0%, transparent 75%)',
+          background: `radial-gradient(ellipse 120% 100% at 50% 0%, ${SB.glow} 0%, transparent 75%)`,
           pointerEvents: 'none',
         }} />
 
         {/* Brand */}
         <div style={{
           padding: '24px 20px 20px',
-          borderBottom: '1px solid rgba(40,121,255,0.09)',
+          borderBottom: `1px solid ${SB.border}`,
           display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px',
           position: 'relative', zIndex: 1,
         }}>
@@ -79,7 +86,7 @@ export default function Layout() {
 
         {/* Footer */}
         <div style={{
-          padding: '10px', borderTop: '1px solid rgba(40,121,255,0.09)',
+          padding: '10px', borderTop: `1px solid ${SB.border}`,
           position: 'relative', zIndex: 1,
         }}>
           {/* User card */}
@@ -87,7 +94,7 @@ export default function Layout() {
             display: 'flex', alignItems: 'center', gap: '10px',
             padding: '10px 12px', borderRadius: '10px', marginBottom: '4px',
             background: 'rgba(40,121,255,0.05)',
-            border: '1px solid rgba(40,121,255,0.09)',
+            border: `1px solid ${SB.border}`,
           }}>
             <div style={{
               width: '30px', height: '30px', borderRadius: '50%',
@@ -102,7 +109,7 @@ export default function Layout() {
             <div style={{ minWidth: 0 }}>
               <p style={{
                 fontFamily: "'DM Sans', sans-serif", fontSize: '11px',
-                color: 'rgba(120,165,210,0.7)',
+                color: SB.text,
                 overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
               }}>{user?.email}</p>
               {isAdmin && (
@@ -114,6 +121,25 @@ export default function Layout() {
               )}
             </div>
           </div>
+
+          {/* Toggle día/noche */}
+          <button
+            onClick={toggle}
+            title={dayMode ? 'Modo oscuro' : 'Modo día'}
+            style={{
+              display: 'flex', alignItems: 'center', gap: '8px',
+              width: '100%', padding: '8px 12px', borderRadius: '8px',
+              background: 'none', border: 'none', cursor: 'pointer',
+              fontFamily: "'DM Sans', sans-serif", fontSize: '12px',
+              color: 'var(--text-5)',
+              transition: 'color 0.15s, background 0.15s',
+            }}
+            onMouseEnter={e => { e.currentTarget.style.color = 'var(--accent)'; e.currentTarget.style.background = 'var(--accent-dim)'; }}
+            onMouseLeave={e => { e.currentTarget.style.color = 'var(--text-5)'; e.currentTarget.style.background = 'none'; }}
+          >
+            {dayMode ? <Moon size={13} /> : <Sun size={13} />}
+            {dayMode ? 'Modo oscuro' : 'Modo día'}
+          </button>
 
           {/* Logout */}
           <button
@@ -151,12 +177,13 @@ export default function Layout() {
 }
 
 function NavSection({ label }) {
+  const dayMode = useThemeStore(s => s.dayMode)
   return (
     <p style={{
       fontFamily: "'Instrument Sans', sans-serif", fontSize: '8.5px', fontWeight: 700,
       letterSpacing: '0.22em', textTransform: 'uppercase',
-      color: 'rgba(82,111,144,0.55)', padding: '0 10px 7px',
-      marginTop: '4px',
+      color: dayMode ? 'rgba(90,128,168,0.60)' : 'rgba(82,111,144,0.55)',
+      padding: '0 10px 7px', marginTop: '4px',
     }}>{label}</p>
   )
 }

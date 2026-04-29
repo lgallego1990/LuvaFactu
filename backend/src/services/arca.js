@@ -89,6 +89,11 @@ async function solicitarCAE(empresa, factura, nroCbte) {
   const cuitNum = factura.cliente.cuit ? Number(factura.cliente.cuit.replace(/-/g, '')) : 0;
   const dniNum  = factura.cliente.dni  ? Number(factura.cliente.dni.replace(/\D/g, '')) : 0;
 
+  // FA y NCA exigen receptor RI con CUIT — rechazar antes de llamar a ARCA
+  if (['FA', 'NCA'].includes(factura.tipo_cbte_key) && !(cuitNum > 0)) {
+    throw new Error('Factura A / NC-A requiere que el receptor tenga CUIT (Responsable Inscripto)');
+  }
+
   if (cuitNum > 0) {
     DocTipo = 80;
     DocNro  = cuitNum;
@@ -122,7 +127,8 @@ async function solicitarCAE(empresa, factura, nroCbte) {
       // Factura C: el precio ingresado ES el total, sin desglose de IVA
       ImpNeto += precio * cantidad;
     } else {
-      // Factura A/B: separar neto e IVA
+      // Factura A/B: precio_unitario se asume CON IVA incluido (precio de lista al público).
+      // neto = precio / (1 + alicuota/100)
       const neto = precio / (1 + alicuota / 100) * cantidad;
       const iva  = precio * cantidad - neto;
       ImpNeto += neto;
@@ -226,7 +232,10 @@ async function solicitarCAE(empresa, factura, nroCbte) {
   }
 
   if (detResp.Resultado !== 'A') {
-    console.error('ARCA rechazo — respuesta completa:', JSON.stringify(response, null, 2));
+    // No loguear la respuesta completa: contiene el token WSAA (Token+Sign) vigente
+    const { FECAESolicitarResult: { FeCabResp: cab, FeDetResp: det } = {} } = response || {};
+    console.error('ARCA rechazo — cabecera:', JSON.stringify(cab));
+    console.error('ARCA rechazo — detalle:', JSON.stringify(det));
 
     // AFIP puede devolver errores en Observaciones.Obs y/o en Errores.Err
     const toArr = v => Array.isArray(v) ? v : v ? [v] : [];

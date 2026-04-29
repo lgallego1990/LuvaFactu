@@ -38,6 +38,7 @@ const api = {
   get:    (path)        => request('GET',    path),
   post:   (path, body)  => request('POST',   path, body),
   put:    (path, body)  => request('PUT',    path, body),
+  patch:  (path, body)  => request('PATCH',  path, body),
   delete: (path)        => request('DELETE', path),
 
   uploadCerts: async (empresaId, certFile, keyFile) => {
@@ -74,8 +75,19 @@ const api = {
     URL.revokeObjectURL(url)
   },
 
-  sendEmail: (facturaId) =>
-    request('POST', `/api/facturas/${facturaId}/enviar-email`, {}),
+  sendEmail: (facturaId, opts = {}) =>
+    request('POST', `/api/facturas/${facturaId}/enviar-email`, opts),
+
+  fetchPDFBlob: async (facturaId) => {
+    const token = await getToken()
+    const res = await fetch(`${BASE}/api/facturas/${facturaId}/pdf`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    if (!res.ok) throw new Error('Error obteniendo PDF')
+    const blob = await res.blob()
+    const url  = URL.createObjectURL(blob)
+    return { url, revoke: () => URL.revokeObjectURL(url) }
+  },
 
   previewEmail: (body, destinatario) =>
     request('POST', '/api/facturas/preview-email', { ...body, destinatario }),

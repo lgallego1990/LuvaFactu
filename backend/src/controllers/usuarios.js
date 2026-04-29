@@ -27,6 +27,9 @@ async function cambiarRol(req, res, next) {
     if (!['admin', 'user'].includes(role)) {
       return res.status(400).json({ error: 'Rol inválido. Usar admin o user.' });
     }
+    if (req.params.id === req.user?.id) {
+      return res.status(400).json({ error: 'No podés modificar tu propio rol' });
+    }
     const { data, error } = await supabaseAdmin.auth.admin.updateUserById(
       req.params.id,
       { app_metadata: { role } }
@@ -61,8 +64,11 @@ async function invitar(req, res, next) {
   } catch (e) { next(e); }
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 async function actualizarEmail(req, res, next) {
   try {
+    if (!UUID_RE.test(req.params.id)) return res.status(400).json({ error: 'ID de usuario inválido' });
     const { email } = req.body;
     if (!email || !email.includes('@')) return res.status(400).json({ error: 'Email inválido' });
     const { data, error } = await supabaseAdmin.auth.admin.updateUserById(
@@ -76,6 +82,10 @@ async function actualizarEmail(req, res, next) {
 
 async function eliminar(req, res, next) {
   try {
+    if (!UUID_RE.test(req.params.id)) return res.status(400).json({ error: 'ID de usuario inválido' });
+    if (req.params.id === req.user?.id) {
+      return res.status(400).json({ error: 'No podés eliminarte a vos mismo' });
+    }
     const { error } = await supabaseAdmin.auth.admin.deleteUser(req.params.id);
     if (error) throw error;
     res.json({ ok: true });

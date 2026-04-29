@@ -3,19 +3,29 @@ const arcaSvc  = require('../services/arca');
 const pdfSvc   = require('../services/pdf');
 const emailSvc = require('../services/email');
 const dayjs    = require('dayjs');
+const { getEmpresaIds } = require('../utils/tenant');
 
 const TIPO_CBTE = { FA: 1, FB: 6, FC: 11, NCA: 3, NCB: 8, NCC: 13 };
 
 async function listar(req, res, next) {
   try {
+    const isAdmin = req.user?.role === 'admin';
     let q = supabase.from('facturas')
-      .select('*, empresas(id,razon_social,cuit), clientes(id,razon_social,cuit,dni)')
+      .select('*, empresas(id,razon_social,cuit,user_id), clientes(id,razon_social,cuit,dni)')
       .order('created_at', { ascending: false });
 
-    if (req.query.empresa_id) q = q.eq('empresa_id', req.query.empresa_id);
-    if (req.query.estado)     q = q.eq('estado', req.query.estado);
-    if (req.query.desde)      q = q.gte('fecha', req.query.desde);
-    if (req.query.hasta)      q = q.lte('fecha', req.query.hasta);
+    if (req.query.empresa_id) {
+      q = q.eq('empresa_id', req.query.empresa_id);
+    } else if (!isAdmin) {
+      // Sin filtro de empresa: limitar a las empresas del usuario
+      const ids = await getEmpresaIds(req.user.id, false);
+      if (!ids.length) return res.json([]);
+      q = q.in('empresa_id', ids);
+    }
+
+    if (req.query.estado) q = q.eq('estado', req.query.estado);
+    if (req.query.desde)  q = q.gte('fecha', req.query.desde);
+    if (req.query.hasta)  q = q.lte('fecha', req.query.hasta);
 
     const { data, error } = await q;
     if (error) throw error;
@@ -25,10 +35,15 @@ async function listar(req, res, next) {
 
 async function obtener(req, res, next) {
   try {
+    const isAdmin = req.user?.role === 'admin';
     const { data, error } = await supabase.from('facturas')
-      .select('*, empresas(*), clientes(*), factura_items(*)')
+      .select('*, empresas(id,razon_social,cuit,user_id), clientes(*), factura_items(*)')
       .eq('id', req.params.id).single();
-    if (error) return res.status(404).json({ error: 'Factura no encontrada' });
+    if (error || !data) return res.status(404).json({ error: 'Factura no encontrada' });
+    // Verificar que la empresa de esta factura pertenece al usuario
+    if (!isAdmin && data.empresas?.user_id !== req.user.id) {
+      return res.status(403).json({ error: 'No tenés acceso a esta factura' });
+    }
     res.json(data);
   } catch (e) { next(e); }
 }
@@ -68,7 +83,10 @@ async function emitir(req, res, next) {
       return res.status(400).json({ error: 'La fecha de la factura no puede tener más de 5 días de antigüedad (límite AFIP)' });
     }
 
-    const { data: empresa, error: eErr } = await supabase.from('empresas').select('*').eq('id', empresa_id).single();
+    const isAdmin = req.user?.role === 'admin';
+    let qEmp = supabase.from('empresas').select('*').eq('id', empresa_id);
+    if (!isAdmin) qEmp = qEmp.eq('user_id', req.user.id);
+    const { data: empresa, error: eErr } = await qEmp.single();
     if (eErr || !empresa) return res.status(404).json({ error: 'Empresa no encontrada' });
     if (!empresa.tiene_certificados) return res.status(400).json({ error: 'La empresa no tiene certificados cargados' });
 
@@ -176,7 +194,10 @@ async function previewPDF(req, res, next) {
             fch_serv_desde, fch_serv_hasta, fch_vto_pago,
             condicion_venta, observaciones } = req.body;
 
-    const { data: empresa } = await supabase.from('empresas').select('*').eq('id', empresa_id).single();
+    const isAdmin = req.user?.role === 'admin';
+    let qEmp = supabase.from('empresas').select('*').eq('id', empresa_id);
+    if (!isAdmin) qEmp = qEmp.eq('user_id', req.user.id);
+    const { data: empresa } = await qEmp.single();
     const { data: cliente } = await supabase.from('clientes').select('*').eq('id', cliente_id).single();
 
     const sinIVA = ['FC', 'NCC'].includes(tipo_cbte_key);
@@ -222,15 +243,17 @@ async function previewPDF(req, res, next) {
 
 async function previewEmail(req, res, next) {
   try {
-    const { destinatario, empresa_id, cliente_id, tipo_cbte_key, concepto, fecha, items,
+    const { empresa_id, cliente_id, tipo_cbte_key, concepto, fecha, items,
             fch_serv_desde, fch_serv_hasta, fch_vto_pago, condicion_venta, observaciones } = req.body;
 
-    if (!destinatario) return res.status(400).json({ error: 'Destinatario requerido' });
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(destinatario)) {
-      return res.status(400).json({ error: 'Email de destinatario inválido' });
-    }
+    // Enviar siempre al email del usuario autenticado, no a una dirección arbitraria del body
+    const destinatario = req.user?.email;
+    if (!destinatario) return res.status(400).json({ error: 'No se pudo determinar el destinatario' });
 
-    const { data: empresa } = await supabase.from('empresas').select('*').eq('id', empresa_id).single();
+    const isAdmin2 = req.user?.role === 'admin';
+    let qEmp2 = supabase.from('empresas').select('*').eq('id', empresa_id);
+    if (!isAdmin2) qEmp2 = qEmp2.eq('user_id', req.user.id);
+    const { data: empresa } = await qEmp2.single();
     const { data: cliente } = await supabase.from('clientes').select('*').eq('id', cliente_id).single();
 
     const sinIVA = ['FC', 'NCC'].includes(tipo_cbte_key);
@@ -287,17 +310,52 @@ async function enviarEmail(req, res, next) {
     factura.cliente = factura.clientes;
     factura.items   = factura.factura_items;
 
-    // Usar email del cliente en la BD — ignorar destinatario del request para evitar uso como relay
-    const destinatario = factura.clientes?.email;
-    if (!destinatario) {
-      return res.status(400).json({ error: 'El cliente no tiene email registrado. Actualizá los datos del cliente primero.' });
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    // Permitir destinatario del body, validado. Fallback al email del cliente.
+    let destinatario = req.body?.destinatario?.trim() || factura.clientes?.email;
+    if (!destinatario || !emailRegex.test(destinatario)) {
+      return res.status(400).json({ error: 'Email de destinatario inválido o no configurado. Actualizá los datos del cliente primero.' });
     }
 
-    const pdfBuffer = await pdfSvc.generarPDFBuffer(factura);
-    await emailSvc.enviarFactura(destinatario, factura, pdfBuffer);
+    const cc = req.body?.cc?.trim() && emailRegex.test(req.body.cc.trim()) ? req.body.cc.trim() : null;
 
-    res.json({ ok: true, enviado_a: destinatario });
+    const pdfBuffer = await pdfSvc.generarPDFBuffer(factura);
+    await emailSvc.enviarFactura(destinatario, factura, pdfBuffer, cc);
+
+    res.json({ ok: true, enviado_a: destinatario, cc: cc || undefined });
   } catch (e) { next(e); }
 }
 
-module.exports = { listar, obtener, emitir, descargarPDF, enviarEmail, previewPDF, previewEmail };
+async function actualizarEstado(req, res, next) {
+  try {
+    const ESTADOS = ['emitida', 'pagada', 'anulada', 'otro'];
+    const { estado, observacion_estado } = req.body;
+    if (!ESTADOS.includes(estado)) {
+      return res.status(400).json({ error: `Estado inválido. Valores posibles: ${ESTADOS.join(', ')}` });
+    }
+
+    const isAdmin = req.user?.role === 'admin';
+    const { data: factura, error: fetchErr } = await supabase.from('facturas')
+      .select('id, empresa_id, estado')
+      .eq('id', req.params.id).single();
+    if (fetchErr || !factura) return res.status(404).json({ error: 'Factura no encontrada' });
+
+    // Bloquear cambios si ya está en estado 'otro'
+    if (factura.estado === 'otro' && !isAdmin) {
+      return res.status(400).json({ error: 'Esta factura está bloqueada y no puede modificarse.' });
+    }
+
+    const ok = await require('../utils/tenant').checkOwnEmpresa(factura.empresa_id, req.user.id, isAdmin, res);
+    if (!ok) return;
+
+    const updates = { estado };
+    if (estado === 'otro') updates.observacion_estado = observacion_estado || null;
+
+    const { error } = await supabase.from('facturas').update(updates).eq('id', req.params.id);
+    if (error) throw error;
+    res.json({ ok: true });
+  } catch (e) { next(e); }
+}
+
+module.exports = { listar, obtener, emitir, descargarPDF, enviarEmail, previewPDF, previewEmail, actualizarEstado };

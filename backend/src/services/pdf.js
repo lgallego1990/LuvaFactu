@@ -29,7 +29,7 @@ async function generarQRAfip(factura) {
     tipoDocRec,
     nroDocRec,
     tipoCodAut: 'E',
-    codAut:     Number(factura.cae),
+    codAut:     parseInt(factura.cae, 10),
   };
 
   const b64 = Buffer.from(JSON.stringify(data)).toString('base64');

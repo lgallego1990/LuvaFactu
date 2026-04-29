@@ -3,13 +3,14 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Package, Plus, Edit2, Trash2 } from 'lucide-react'
 import api from '../lib/api'
 import useAuthStore from '../store/auth'
+import Modal from '../components/Modal'
 
 const IVA_OPTS = [0, 10.5, 21, 27]
 const EMPTY    = { empresa_id: '', descripcion: '', precio_unitario: '', alicuota_iva: 21, unidad: 'unid.' }
 
-const inpStyle = { background: 'rgba(10,18,32,0.9)', border: '1px solid #253b54', color: '#c5d5ea', fontFamily: "'DM Sans', sans-serif" }
-const focus    = e => { e.target.style.borderColor = '#2879ff'; e.target.style.boxShadow = '0 0 0 3px rgba(40,121,255,0.09)' }
-const blur     = e => { e.target.style.borderColor = '#253b54'; e.target.style.boxShadow = 'none' }
+const inpStyle = { background: 'var(--surface-input)', border: '1px solid var(--border-2)', color: 'var(--text-2)', fontFamily: "'DM Sans', sans-serif" }
+const focus    = e => { e.target.style.borderColor = 'var(--accent)'; e.target.style.boxShadow = '0 0 0 3px var(--accent-dim)' }
+const blur     = e => { e.target.style.borderColor = ''; e.target.style.boxShadow = 'none' }
 const inpCls   = 'w-full rounded-lg px-3 py-2 text-sm outline-none'
 
 function fmtMoney(n) {
@@ -37,7 +38,7 @@ export default function ProductosPage() {
     onSuccess:  () => qc.invalidateQueries(['productos']),
   })
 
-  if (isLoading) return <div className="p-8" style={{ color: '#2e4259', fontFamily: "'DM Sans', sans-serif" }}>Cargando...</div>
+  if (isLoading) return <div className="p-8" style={{ color: 'var(--text-4)', fontFamily: "'DM Sans', sans-serif" }}>Cargando...</div>
 
   return (
     <div className="p-8 app-fade-in">
@@ -75,20 +76,20 @@ export default function ProductosPage() {
                 onMouseEnter={e => e.currentTarget.style.background = 'var(--row-hover)'}
                 onMouseLeave={e => e.currentTarget.style.background = i % 2 === 0 ? 'var(--row-odd)' : 'var(--row-even)'}
               >
-                <td style={{ fontFamily: "'Instrument Sans', sans-serif", fontWeight: 600, fontSize: '13px', color: '#dde8f5' }}>{p.descripcion}</td>
-                <td style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '12px', color: '#3a5570' }}>{p.empresas?.razon_social || '—'}</td>
-                <td style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '12px', fontWeight: 500, color: '#dde8f5' }}>{fmtMoney(p.precio_unitario)}</td>
+                <td style={{ fontFamily: "'Instrument Sans', sans-serif", fontWeight: 600, fontSize: '13px', color: 'var(--text)' }}>{p.descripcion}</td>
+                <td style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '12px', color: 'var(--text-4)' }}>{p.empresas?.razon_social || '—'}</td>
+                <td style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '12px', fontWeight: 500, color: 'var(--text)' }}>{fmtMoney(p.precio_unitario)}</td>
                 <td>
                   <span className="app-badge" style={{ background: 'rgba(40,121,255,0.08)', color: '#4090ff', border: '1px solid rgba(40,121,255,0.2)' }}>
                     {p.alicuota_iva}%
                   </span>
                 </td>
-                <td style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '12px', color: '#8a9db8' }}>{p.unidad}</td>
+                <td style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '12px', color: 'var(--text-3)' }}>{p.unidad}</td>
                 <td style={{ textAlign: 'right' }}>
                   <button onClick={() => setModal(p)}
-                    style={{ color: '#2e4259', background: 'none', border: 'none', cursor: 'pointer', padding: '4px', transition: 'color 0.15s' }}
-                    onMouseEnter={e => e.currentTarget.style.color = '#2879ff'}
-                    onMouseLeave={e => e.currentTarget.style.color = '#2e4259'}
+                    style={{ color: 'var(--text-5)', background: 'none', border: 'none', cursor: 'pointer', padding: '4px', transition: 'color 0.15s' }}
+                    onMouseEnter={e => e.currentTarget.style.color = 'var(--accent)'}
+                    onMouseLeave={e => e.currentTarget.style.color = 'var(--text-5)'}
                   >
                     <Edit2 size={13} />
                   </button>
@@ -96,9 +97,9 @@ export default function ProductosPage() {
                 <td style={{ textAlign: 'right' }}>
                   {isAdmin && (
                     <button onClick={() => { if (confirm('¿Eliminar producto/servicio?')) del.mutate(p.id) }}
-                      style={{ color: '#2e4259', background: 'none', border: 'none', cursor: 'pointer', padding: '4px', transition: 'color 0.15s' }}
-                      onMouseEnter={e => e.currentTarget.style.color = '#f87171'}
-                      onMouseLeave={e => e.currentTarget.style.color = '#2e4259'}
+                      style={{ color: 'var(--text-5)', background: 'none', border: 'none', cursor: 'pointer', padding: '4px', transition: 'color 0.15s' }}
+                      onMouseEnter={e => e.currentTarget.style.color = 'var(--red)'}
+                      onMouseLeave={e => e.currentTarget.style.color = 'var(--text-5)'}
                     >
                       <Trash2 size={13} />
                     </button>
@@ -108,7 +109,7 @@ export default function ProductosPage() {
             ))}
             {productos.length === 0 && (
               <tr>
-                <td colSpan={7} style={{ padding: '52px', textAlign: 'center', fontFamily: "'DM Sans', sans-serif", color: '#2e4259', fontSize: '13px' }}>
+                <td colSpan={7} style={{ padding: '52px', textAlign: 'center', fontFamily: "'DM Sans', sans-serif", color: 'var(--text-5)', fontSize: '13px' }}>
                   No hay productos ni servicios
                 </td>
               </tr>
@@ -171,16 +172,3 @@ function Field({ label, children }) {
   )
 }
 
-function Modal({ title, onClose, children }) {
-  return (
-    <div className="app-modal-backdrop">
-      <div className="app-modal">
-        <div className="app-modal-header">
-          <h3 className="app-modal-title">{title}</h3>
-          <button onClick={onClose} className="app-modal-close">&times;</button>
-        </div>
-        <div className="app-modal-body">{children}</div>
-      </div>
-    </div>
-  )
-}

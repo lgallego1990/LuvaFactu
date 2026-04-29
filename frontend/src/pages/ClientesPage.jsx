@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Modal from '../components/Modal'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Users, Plus, Edit2, Search, Trash2 } from 'lucide-react'
 import api from '../lib/api'
@@ -19,17 +20,18 @@ const COND  = [
 ]
 const EMPTY = { razon_social: '', cuit: '', dni: '', condicion_iva: 'Consumidor Final', domicilio: '', email: '', telefono: '', notas: '' }
 
-const inpStyle = { background: 'var(--surface-input)', border: '1px solid #253b54', color: 'var(--text-2)' }
-const focus    = e => { e.target.style.borderColor = '#2879ff'; e.target.style.boxShadow = '0 0 0 3px rgba(40,121,255,0.09)' }
-const blur     = e => { e.target.style.borderColor = '#253b54'; e.target.style.boxShadow = 'none' }
+const inpStyle = { background: 'var(--surface-input)', border: '1px solid var(--border-2)', color: 'var(--text-2)' }
+const focus    = e => { e.target.style.borderColor = 'var(--accent)'; e.target.style.boxShadow = '0 0 0 3px var(--accent-dim)' }
+const blur     = e => { e.target.style.borderColor = ''; e.target.style.boxShadow = 'none' }
 
-function DI({ value, onChange, type = 'text', placeholder, required, rows }) {
+function DI({ value, onChange, onBlur: onBlurProp, type = 'text', placeholder, required, rows }) {
   const cls = 'w-full rounded-lg px-3 py-2 text-sm outline-none'
+  const handleBlur = (e) => { blur(e); onBlurProp?.() }
   const props = {
     className: cls,
     style: { ...inpStyle, fontFamily: "'DM Sans', sans-serif" },
     value, onChange, type, placeholder, required,
-    onFocus: focus, onBlur: blur,
+    onFocus: focus, onBlur: handleBlur,
   }
   return rows ? <textarea {...props} rows={rows} /> : <input {...props} />
 }
@@ -53,7 +55,7 @@ export default function ClientesPage() {
     onSuccess:  () => qc.invalidateQueries(['clientes']),
   })
 
-  if (isLoading) return <div className="p-8" style={{ color: '#2e4259', fontFamily: "'DM Sans', sans-serif" }}>Cargando...</div>
+  if (isLoading) return <div className="p-8" style={{ color: 'var(--text-4)', fontFamily: "'DM Sans', sans-serif" }}>Cargando...</div>
 
   return (
     <div className="p-8 app-fade-in">
@@ -67,7 +69,7 @@ export default function ClientesPage() {
       </div>
 
       <div className="relative mb-5">
-        <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: '#2e4259' }} />
+        <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--text-5)' }} />
         <input
           value={search} onChange={e => setSearch(e.target.value)}
           placeholder="Buscar por nombre, CUIT o DNI..."
@@ -90,19 +92,19 @@ export default function ClientesPage() {
                 onMouseEnter={e => e.currentTarget.style.background = 'var(--row-hover)'}
                 onMouseLeave={e => e.currentTarget.style.background = i % 2 === 0 ? 'var(--row-odd)' : 'var(--row-even)'}
               >
-                <td style={{ fontFamily: "'Instrument Sans', sans-serif", fontWeight: 600, fontSize: '13px', color: '#dde8f5' }}>{c.razon_social}</td>
-                <td style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '12px', color: '#8a9db8' }}>{c.cuit || c.dni || '—'}</td>
+                <td style={{ fontFamily: "'Instrument Sans', sans-serif", fontWeight: 600, fontSize: '13px', color: 'var(--text)' }}>{c.razon_social}</td>
+                <td style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '12px', color: 'var(--text-3)' }}>{c.cuit || c.dni || '—'}</td>
                 <td>
                   <span className="app-badge app-badge--neutral">
                     {c.condicion_iva}
                   </span>
                 </td>
-                <td style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '12px', color: '#3a5570' }}>{c.email || '—'}</td>
+                <td style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '12px', color: 'var(--text-4)' }}>{c.email || '—'}</td>
                 <td style={{ textAlign: 'right' }}>
                   <button onClick={() => setModal(c)}
-                    style={{ color: '#2e4259', background: 'none', border: 'none', cursor: 'pointer', padding: '4px', transition: 'color 0.15s' }}
-                    onMouseEnter={e => e.currentTarget.style.color = '#2879ff'}
-                    onMouseLeave={e => e.currentTarget.style.color = '#2e4259'}
+                    style={{ color: 'var(--text-5)', background: 'none', border: 'none', cursor: 'pointer', padding: '4px', transition: 'color 0.15s' }}
+                    onMouseEnter={e => e.currentTarget.style.color = 'var(--accent)'}
+                    onMouseLeave={e => e.currentTarget.style.color = 'var(--text-5)'}
                   >
                     <Edit2 size={13} />
                   </button>
@@ -122,7 +124,7 @@ export default function ClientesPage() {
             ))}
             {clientes.length === 0 && (
               <tr>
-                <td colSpan={6} style={{ padding: '52px', textAlign: 'center', fontFamily: "'DM Sans', sans-serif", color: '#2e4259', fontSize: '13px' }}>
+                <td colSpan={6} style={{ padding: '52px', textAlign: 'center', fontFamily: "'DM Sans', sans-serif", color: 'var(--text-5)', fontSize: '13px' }}>
                   No hay clientes
                 </td>
               </tr>
@@ -141,14 +143,47 @@ export default function ClientesPage() {
 }
 
 function ClienteForm({ initial, onSave, loading, error }) {
-  const [d, setD] = useState(initial)
+  const [d, setD]           = useState(initial)
+  const [padronState, setPadronState] = useState({ loading: false, ok: null }) // ok: true|false|null
   const set = (k, v) => setD(p => ({ ...p, [k]: v }))
+
+  const buscarEnPadron = async (cuit) => {
+    const digits = cuit.replace(/\D/g, '')
+    if (digits.length !== 11) return
+    setPadronState({ loading: true, ok: null })
+    try {
+      const data = await api.get(`/api/padron/${digits}`)
+      setD(p => ({
+        ...p,
+        razon_social:  p.razon_social || data.razon_social,
+        condicion_iva: data.condicion_iva,
+        domicilio:     p.domicilio    || data.domicilio,
+      }))
+      setPadronState({ loading: false, ok: true })
+    } catch {
+      setPadronState({ loading: false, ok: false })
+    }
+  }
 
   return (
     <form onSubmit={e => { e.preventDefault(); onSave(d) }} className="space-y-3">
       <Field label="Razón Social"><DI required value={d.razon_social} onChange={e => set('razon_social', e.target.value)} /></Field>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="CUIT"><DI value={d.cuit||''} onChange={e => set('cuit', e.target.value)} placeholder="20-12345678-9" /></Field>
+        <Field label={
+          <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            CUIT
+            {padronState.loading && <span style={{ fontSize: '10px', color: '#6b8cb8', fontWeight: 400 }}>consultando ARCA...</span>}
+            {padronState.ok === true  && <span style={{ fontSize: '10px', color: '#4ade80', fontWeight: 400 }}>✓ autocompletado</span>}
+            {padronState.ok === false && <span style={{ fontSize: '10px', color: '#f87171', fontWeight: 400 }}>no encontrado</span>}
+          </span>
+        }>
+          <DI
+            value={d.cuit||''}
+            onChange={e => { set('cuit', e.target.value); setPadronState({ loading: false, ok: null }) }}
+            onBlur={() => buscarEnPadron(d.cuit || '')}
+            placeholder="20-12345678-9"
+          />
+        </Field>
         <Field label="DNI"><DI value={d.dni||''} onChange={e => set('dni', e.target.value)} /></Field>
       </div>
       <Field label="Condición IVA">
@@ -179,20 +214,6 @@ function Field({ label, children }) {
     <div>
       <label className="app-label">{label}</label>
       {children}
-    </div>
-  )
-}
-
-function Modal({ title, onClose, children }) {
-  return (
-    <div className="app-modal-backdrop">
-      <div className="app-modal">
-        <div className="app-modal-header">
-          <h3 className="app-modal-title">{title}</h3>
-          <button onClick={onClose} className="app-modal-close">&times;</button>
-        </div>
-        <div className="app-modal-body">{children}</div>
-      </div>
     </div>
   )
 }
