@@ -141,11 +141,12 @@ async function emitir(req, res, next) {
       importe_total:   arcaResult.ImpTotal,
       cae:             arcaResult.cae,
       cae_vto:         cae_vto_iso,
-      estado:          'emitida',
-      observaciones:   observaciones || null,
-      condicion_venta: condicion_venta || null,
-      cbtes_asoc:      cbte_asoc ? [cbte_asoc] : null,
-      respuesta_arca:  arcaResult.respuesta_raw,
+      estado:              'emitida',
+      observaciones:       observaciones || null,
+      condicion_venta:     condicion_venta || null,
+      cbtes_asoc:          cbte_asoc ? [cbte_asoc] : null,
+      respuesta_arca:      arcaResult.respuesta_raw,
+      facturado_por_email: req.user.email || null,
     }).select('*').single();
 
     if (fErr) throw fErr;

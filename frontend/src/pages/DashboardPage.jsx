@@ -613,9 +613,21 @@ export default function DashboardPage() {
                     <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '12px', color: T.textSecondary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {f.clientes?.razon_social || '—'}
                     </p>
-                    <p style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '10px', color: T.textDim, marginTop: '1px' }}>
-                      {fmtNro(f.punto_venta, f.nro_cbte)}
-                    </p>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '1px' }}>
+                      <p style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '10px', color: T.textDim }}>
+                        {fmtNro(f.punto_venta, f.nro_cbte)}
+                      </p>
+                      {f.facturado_por_email && (
+                        <span style={{
+                          fontFamily: "'Instrument Sans', sans-serif", fontWeight: 600,
+                          fontSize: '9px', color: '#2879ff',
+                          background: 'rgba(40,121,255,0.08)', border: '1px solid rgba(40,121,255,0.18)',
+                          borderRadius: '4px', padding: '1px 5px',
+                        }} title={f.facturado_por_email}>
+                          {f.facturado_por_email.split('@')[0]}
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <div style={{ textAlign: 'right', flexShrink: 0 }}>
                     <p style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '13px', color: T.textPrimary, fontWeight: 700 }}>

@@ -34,6 +34,11 @@ function fmtNro(ptoVta, nro) {
 function fmtMoney(n) {
   return new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2 }).format(n)
 }
+function fmtUsuario(email) {
+  if (!email) return null
+  const u = email.split('@')[0]
+  return u.charAt(0).toUpperCase() + u.slice(1)
+}
 
 export default function FacturasPage() {
   const navigate    = useNavigate()
@@ -147,7 +152,7 @@ export default function FacturasPage() {
         <table className="app-table">
           <thead>
             <tr>
-              {['Tipo','Número','Fecha','Empresa','Cliente','Total','CAE','Estado',''].map(h => (
+              {['Tipo','Número','Fecha','Empresa','Cliente','Por','Total','CAE','Estado',''].map(h => (
                 <th key={h}>{h}</th>
               ))}
             </tr>
@@ -183,6 +188,19 @@ export default function FacturasPage() {
                   </td>
                   <td style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '13px', color: 'var(--text-2)', fontWeight: 500 }}>
                     {f.clientes?.razon_social || '—'}
+                  </td>
+                  <td>
+                    {fmtUsuario(f.facturado_por_email)
+                      ? <span style={{
+                          display: 'inline-block', fontFamily: "'Instrument Sans', sans-serif",
+                          fontWeight: 600, fontSize: '11px', color: '#2879ff',
+                          background: 'rgba(40,121,255,0.08)', border: '1px solid rgba(40,121,255,0.2)',
+                          borderRadius: '5px', padding: '2px 7px',
+                        }} title={f.facturado_por_email}>
+                          {fmtUsuario(f.facturado_por_email)}
+                        </span>
+                      : <span style={{ color: 'var(--text-5)', fontSize: '11px' }}>—</span>
+                    }
                   </td>
                   <td style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '13px', fontWeight: 500, color: 'var(--text)', letterSpacing: '-0.01em' }}>
                     $ {fmtMoney(f.importe_total)}
@@ -228,7 +246,7 @@ export default function FacturasPage() {
               )
             })}
             {filtered.length === 0 && (
-              <tr><td colSpan={9} className="app-table-empty">No hay facturas</td></tr>
+              <tr><td colSpan={10} className="app-table-empty">No hay facturas</td></tr>
             )}
           </tbody>
         </table>
