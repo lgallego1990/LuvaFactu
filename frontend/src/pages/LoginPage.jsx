@@ -436,13 +436,20 @@ function IconMoon() {
 }
 
 export default function LoginPage() {
-  const [email, setEmail]       = useState('')
-  const [password, setPassword] = useState('')
-  const [showPw, setShowPw]     = useState(false)
-  const [error, setError]       = useState('')
-  const [loading, setLoading]   = useState(false)
-  const { dayMode, toggle }     = useThemeStore()
-  const login    = useAuthStore(s => s.login)
+  const [email, setEmail]         = useState('')
+  const [password, setPassword]   = useState('')
+  const [showPw, setShowPw]       = useState(false)
+  const [error, setError]         = useState('')
+  const [loading, setLoading]     = useState(false)
+  // 2FA
+  const [step, setStep]           = useState('login') // 'login' | '2fa'
+  const [partialToken, setPartialToken] = useState('')
+  const [code, setCode]           = useState('')
+  const [trustDevice, setTrustDevice] = useState(false)
+
+  const { dayMode, toggle }  = useThemeStore()
+  const login     = useAuthStore(s => s.login)
+  const verify2fa = useAuthStore(s => s.verify2fa)
   const navigate = useNavigate()
 
   const handleSubmit = async (e) => {
@@ -450,10 +457,29 @@ export default function LoginPage() {
     setError('')
     setLoading(true)
     try {
-      await login(email, password)
-      navigate('/')
+      const result = await login(email, password)
+      if (result.requires_2fa) {
+        setPartialToken(result.partial_token)
+        setStep('2fa')
+      } else {
+        navigate('/')
+      }
     } catch (err) {
       setError(err.message || 'Credenciales inválidas')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handle2fa = async (e) => {
+    e.preventDefault()
+    setError('')
+    setLoading(true)
+    try {
+      await verify2fa(partialToken, code, trustDevice)
+      navigate('/')
+    } catch (err) {
+      setError(err.message || 'Código incorrecto')
     } finally {
       setLoading(false)
     }
@@ -488,87 +514,113 @@ export default function LoginPage() {
           </div>
 
           <div className="lx-title">Facturador LUVA</div>
-          <div className="lx-subtitle">Acceso al sistema · ARCA / AFIP</div>
+          <div className="lx-subtitle">
+            {step === 'login' ? 'Acceso al sistema · ARCA / AFIP' : 'Verificación en dos pasos'}
+          </div>
 
           <div className="lx-sep" />
 
-          <form onSubmit={handleSubmit}>
-            <div className="lx-fields">
-
-              <div className="lx-field lx-field-1">
-                <label className="lx-label">
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>
-                  </svg>
-                  Email
-                </label>
-                <div className="lx-input-wrap">
-                  <input
-                    type="email" required autoFocus
-                    value={email} onChange={e => setEmail(e.target.value)}
-                    className="lx-input"
-                    placeholder="nombre@empresa.com"
-                  />
+          {step === 'login' ? (
+            <form onSubmit={handleSubmit}>
+              <div className="lx-fields">
+                <div className="lx-field lx-field-1">
+                  <label className="lx-label">
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                      <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>
+                    </svg>
+                    Email
+                  </label>
+                  <input type="email" required autoFocus value={email} onChange={e => setEmail(e.target.value)} className="lx-input" placeholder="nombre@empresa.com" />
                 </div>
+
+                <div className="lx-field lx-field-2">
+                  <label className="lx-label">
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                      <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                    </svg>
+                    Contraseña
+                  </label>
+                  <div className="lx-input-wrap">
+                    <input type={showPw ? 'text' : 'password'} required value={password} onChange={e => setPassword(e.target.value)} className="lx-input lx-input-pw" placeholder="••••••••" />
+                    <button type="button" className="lx-eye" onClick={() => setShowPw(v => !v)} tabIndex={-1}>
+                      {showPw
+                        ? <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                        : <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                      }
+                    </button>
+                  </div>
+                </div>
+
+                {error && <div className="lx-error"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>{error}</div>}
               </div>
 
-              <div className="lx-field lx-field-2">
-                <label className="lx-label">
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-                  </svg>
-                  Contraseña
-                </label>
-                <div className="lx-input-wrap">
+              <div className="lx-btn-wrap">
+                <button type="submit" disabled={loading} className="lx-btn">
+                  {loading ? <span>Verificando<span className="lx-dots"><span>.</span><span>.</span><span>.</span></span></span> : 'Iniciar sesión'}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <form onSubmit={handle2fa}>
+              <div className="lx-fields">
+                <div className="lx-field lx-field-1">
+                  <p style={{ margin: '0 0 20px', fontSize: '13px', lineHeight: 1.6, color: 'var(--lx-subtitle, rgba(255,255,255,0.58))' }}>
+                    Enviamos un código de 6 dígitos a <strong style={{ color: 'var(--lx-title, rgba(255,255,255,0.92))' }}>{email}</strong>. Ingresalo para continuar.
+                  </p>
+                  <label className="lx-label">
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    Código de verificación
+                  </label>
                   <input
-                    type={showPw ? 'text' : 'password'} required
-                    value={password} onChange={e => setPassword(e.target.value)}
-                    className="lx-input lx-input-pw"
-                    placeholder="••••••••"
+                    type="text" inputMode="numeric" pattern="\d{6}" maxLength={6}
+                    required autoFocus autoComplete="one-time-code"
+                    value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))}
+                    className="lx-input" placeholder="000000"
+                    style={{ fontSize: '24px', letterSpacing: '0.3em', textAlign: 'center', fontFamily: 'monospace' }}
                   />
-                  <button type="button" className="lx-eye"
-                    onClick={() => setShowPw(v => !v)} tabIndex={-1}
-                    aria-label={showPw ? 'Ocultar' : 'Mostrar'}>
-                    {showPw ? (
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-                        <path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94"/>
-                        <path d="M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19"/>
-                        <line x1="1" y1="1" x2="23" y2="23"/>
-                      </svg>
-                    ) : (
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-                        <circle cx="12" cy="12" r="3"/>
-                      </svg>
-                    )}
-                  </button>
                 </div>
+
+                <div className="lx-field lx-field-2">
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', userSelect: 'none' }}>
+                    <div
+                      onClick={() => setTrustDevice(v => !v)}
+                      style={{
+                        width: '18px', height: '18px', borderRadius: '5px', flexShrink: 0,
+                        border: `2px solid ${trustDevice ? '#2879ff' : 'rgba(255,255,255,0.20)'}`,
+                        background: trustDevice ? '#2879ff' : 'transparent',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        transition: 'all 0.15s', cursor: 'pointer',
+                      }}
+                    >
+                      {trustDevice && <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>}
+                    </div>
+                    <span style={{ fontSize: '13px', color: 'var(--lx-label, rgba(255,255,255,0.62))' }}>
+                      Confiar en este dispositivo por 30 días
+                    </span>
+                  </label>
+                </div>
+
+                {error && <div className="lx-error"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>{error}</div>}
               </div>
 
-              {error && (
-                <div className="lx-error">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                    <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
-                  </svg>
-                  {error}
-                </div>
-              )}
-            </div>
-
-            <div className="lx-btn-wrap">
-              <button type="submit" disabled={loading} className="lx-btn">
-                {loading
-                  ? <span>Iniciando<span className="lx-dots"><span>.</span><span>.</span><span>.</span></span></span>
-                  : 'Iniciar sesión'}
-              </button>
-            </div>
-          </form>
+              <div className="lx-btn-wrap">
+                <button type="submit" disabled={loading || code.length !== 6} className="lx-btn">
+                  {loading ? <span>Verificando<span className="lx-dots"><span>.</span><span>.</span><span>.</span></span></span> : 'Confirmar acceso'}
+                </button>
+              </div>
+              <p style={{ marginTop: '14px', textAlign: 'center', fontSize: '12px', color: 'var(--lx-subtitle, rgba(255,255,255,0.4))' }}>
+                <span style={{ cursor: 'pointer', textDecoration: 'underline' }} onClick={() => { setStep('login'); setCode(''); setError('') }}>
+                  ← Volver al login
+                </span>
+              </p>
+            </form>
+          )}
 
           <div className="lx-security">
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
             </svg>
-            Conexión cifrada · Supabase Auth
+            Conexión cifrada · 2FA activado
           </div>
 
           <div className="lx-footer">© 2026 LUVA · Acceso restringido</div>

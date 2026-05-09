@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus, Trash2, ArrowLeft, CheckCircle, Download, Mail, Eye, Send, FileSearch } from 'lucide-react'
 import api from '../lib/api'
@@ -205,8 +205,11 @@ function ClienteCombobox({ clientes, value, onChange }) {
   )
 }
 
+const FACTURA_TO_NC = { FA: 'NCA', FB: 'NCB', FC: 'NCC' }
+
 export default function NuevaFacturaPage() {
   const navigate    = useNavigate()
+  const location    = useLocation()
   const queryClient = useQueryClient()
 
   const [empresaId, setEmpresaId]       = useState('')
@@ -222,6 +225,7 @@ export default function NuevaFacturaPage() {
   const [observaciones, setObs]         = useState('')
 
   const [cbteAsocId, setCbteAsocId]     = useState('')
+  const [pendingCbteAsocId, setPendingCbteAsocId] = useState(null)
   const [previewEmail, setPreviewEmail] = useState('')
   const [previewEmailOk, setPreviewEmailOk]       = useState(false)
   const [previewEmailSending, setPreviewEmailSending] = useState(false)
@@ -258,6 +262,23 @@ export default function NuevaFacturaPage() {
   useEffect(() => {
     if (sinIVA) setItems(prev => prev.map(it => ({ ...it, alicuota_iva: 0 })))
   }, [tipoCbte]) // eslint-disable-line
+
+  useEffect(() => {
+    const p = location.state?.precargar
+    if (!p) return
+    const ncTipo = FACTURA_TO_NC[p.tipo_cbte_key]
+    if (!ncTipo) return
+    setEmpresaId(p.empresa_id || '')
+    setClienteId(p.cliente_id || '')
+    setTipoCbte(ncTipo)
+    setPendingCbteAsocId(p.id)
+  }, []) // eslint-disable-line
+
+  useEffect(() => {
+    if (!pendingCbteAsocId || !facturasCompatibles.length) return
+    const found = facturasCompatibles.find(f => f.id === pendingCbteAsocId)
+    if (found) { setCbteAsocId(pendingCbteAsocId); setPendingCbteAsocId(null) }
+  }, [facturasCompatibles, pendingCbteAsocId]) // eslint-disable-line
 
   const totales = calcTotales(items, sinIVA)
 
@@ -406,8 +427,8 @@ export default function NuevaFacturaPage() {
                 <div>
                   <label className="app-label">Para</label>
                   <input
-                    type="email" value={emailDest} onChange={e => setEmailDest(e.target.value)}
-                    placeholder="email@cliente.com"
+                    type="text" value={emailDest} onChange={e => setEmailDest(e.target.value)}
+                    placeholder="email@cliente.com, otro@ejemplo.com"
                     className="w-full rounded-lg px-3 py-2 text-sm outline-none"
                     style={{ background: 'var(--surface-input)', border: '1px solid var(--border-2)', color: 'var(--text-2)', fontFamily: "'DM Sans', sans-serif" }}
                   />
@@ -415,8 +436,8 @@ export default function NuevaFacturaPage() {
                 <div>
                   <label className="app-label">CC <span style={{ color: 'var(--text-5)', fontWeight: 400 }}>(opcional)</span></label>
                   <input
-                    type="email" value={emailCc} onChange={e => setEmailCc(e.target.value)}
-                    placeholder="copia@ejemplo.com"
+                    type="text" value={emailCc} onChange={e => setEmailCc(e.target.value)}
+                    placeholder="copia@ejemplo.com, otro@ejemplo.com"
                     className="w-full rounded-lg px-3 py-2 text-sm outline-none"
                     style={{ background: 'var(--surface-input)', border: '1px solid var(--border-2)', color: 'var(--text-2)', fontFamily: "'DM Sans', sans-serif" }}
                   />
@@ -675,7 +696,7 @@ export default function NuevaFacturaPage() {
         <ArrowLeft size={14} /> Volver a facturas
       </button>
       <h2 style={{ fontFamily: "'Instrument Sans', sans-serif", fontWeight: 700, fontSize: '19px', color: 'var(--text)', marginBottom: '20px' }}>
-        Nueva factura
+        Nueva Operación
       </h2>
 
       <form onSubmit={handleVerPreview} className="space-y-4">

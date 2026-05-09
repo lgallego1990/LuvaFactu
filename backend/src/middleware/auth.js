@@ -13,10 +13,18 @@ async function auth(req, res, next) {
   }
 }
 
-function requireAdmin(req, res, next) {
-  if (req.user?.role !== 'admin') return res.status(403).json({ error: 'Se requiere rol administrador' })
-  next()
+function requireRole(...roles) {
+  return (req, res, next) => {
+    if (!roles.includes(req.user?.role))
+      return res.status(403).json({ error: 'Permisos insuficientes' })
+    next()
+  }
 }
 
+const requireAdmin      = requireRole('admin', 'super_admin')
+const requireSuperAdmin = requireRole('super_admin')
+
 module.exports = auth
-module.exports.requireAdmin = requireAdmin
+module.exports.requireAdmin      = requireAdmin
+module.exports.requireSuperAdmin = requireSuperAdmin
+module.exports.requireRole       = requireRole

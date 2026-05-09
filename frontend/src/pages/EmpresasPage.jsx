@@ -29,7 +29,8 @@ function DarkSelect({ value, onChange, children }) {
 
 export default function EmpresasPage() {
   const qc      = useQueryClient()
-  const isAdmin = useAuthStore(s => s.role === 'admin')
+  const isAdmin      = useAuthStore(s => ['admin','super_admin'].includes(s.role))
+  const isSuperAdmin = useAuthStore(s => s.role === 'super_admin')
   const [form, setForm]       = useState(null)
   const [testRes, setTestRes] = useState({})
   const [certModal, setCertModal] = useState(null)
@@ -63,9 +64,11 @@ export default function EmpresasPage() {
         <h2 className="app-page-title">
           <Building2 size={18} style={{ color: '#2879ff' }} /> Empresas
         </h2>
-        <button onClick={() => setForm(EMPTY)} className="app-btn">
-          <Plus size={14} /> Nueva empresa
-        </button>
+        {isAdmin && (
+          <button onClick={() => setForm(EMPTY)} className="app-btn">
+            <Plus size={14} /> Nueva empresa
+          </button>
+        )}
       </div>
 
       <div className="space-y-3">
@@ -123,7 +126,7 @@ export default function EmpresasPage() {
                 >
                   <Edit2 size={14} />
                 </button>
-                {isAdmin && (
+                {isSuperAdmin && (
                   <button onClick={() => { if (confirm('¿Eliminar empresa?')) del.mutate(e.id) }}
                     style={{ color: 'var(--text-5)', background: 'none', border: 'none', cursor: 'pointer', padding: '6px', borderRadius: '6px', transition: 'color 0.15s' }}
                     onMouseEnter={ev => ev.currentTarget.style.color = '#f87171'}

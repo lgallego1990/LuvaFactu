@@ -6,55 +6,55 @@
 
 :root {
   /* Fondos */
-  --bg:            #060d1e;
-  --surface:       #0a1628;
-  --surface-2:     #0e1c32;
-  --surface-3:     #162440;
-  --surface-card:  rgba(8,16,36,0.78);
-  --surface-input: rgba(4,9,22,0.88);
+  --bg:            #18273f;
+  --surface:       #1f3050;
+  --surface-2:     #243860;
+  --surface-3:     #2c4470;
+  --surface-card:  rgba(28,44,72,0.85);
+  --surface-input: rgba(18,30,52,0.90);
 
   /* Bordes */
-  --border:        rgba(40,121,255,0.10);
-  --border-2:      rgba(40,121,255,0.17);
-  --border-strong: rgba(40,121,255,0.28);
-  --border-subtle: rgba(40,121,255,0.06);
+  --border:        rgba(80,150,255,0.14);
+  --border-2:      rgba(80,150,255,0.22);
+  --border-strong: rgba(80,150,255,0.36);
+  --border-subtle: rgba(80,150,255,0.08);
 
   /* Acento */
   --accent:        #2879ff;
   --accent-h:      #4090ff;
-  --accent-dim:    rgba(40,121,255,0.10);
-  --accent-mid:    rgba(40,121,255,0.18);
-  --accent-glow:   rgba(40,121,255,0.30);
+  --accent-dim:    rgba(40,121,255,0.13);
+  --accent-mid:    rgba(40,121,255,0.22);
+  --accent-glow:   rgba(40,121,255,0.35);
 
   /* Oro (admin/premium) */
   --gold:          #d4a853;
   --gold-h:        #e0b85e;
-  --gold-dim:      rgba(212,168,83,0.10);
-  --gold-glow:     rgba(212,168,83,0.25);
+  --gold-dim:      rgba(212,168,83,0.12);
+  --gold-glow:     rgba(212,168,83,0.28);
 
   /* Texto */
-  --text:          #eef5ff;
-  --text-2:        #bdd2ec;
-  --text-3:        #7a9abc;
-  --text-4:        #526f90;
-  --text-5:        #324d6a;
+  --text:          #f0f7ff;
+  --text-2:        #cce0f8;
+  --text-3:        #90b8e0;
+  --text-4:        #6090b8;
+  --text-5:        #3d6888;
 
   /* Semánticos */
   --green:         #34d399;
-  --green-dim:     rgba(52,211,153,0.10);
-  --green-glow:    rgba(52,211,153,0.22);
+  --green-dim:     rgba(52,211,153,0.12);
+  --green-glow:    rgba(52,211,153,0.25);
   --red:           #f87171;
-  --red-dim:       rgba(248,113,113,0.09);
-  --red-glow:      rgba(248,113,113,0.22);
+  --red-dim:       rgba(248,113,113,0.11);
+  --red-glow:      rgba(248,113,113,0.25);
   --yellow:        #fbbf24;
-  --yellow-dim:    rgba(251,191,36,0.09);
-  --yellow-glow:   rgba(251,191,36,0.22);
+  --yellow-dim:    rgba(251,191,36,0.11);
+  --yellow-glow:   rgba(251,191,36,0.25);
 
   /* Tabla */
-  --row-odd:       rgba(9,17,34,0.75);
-  --row-even:      rgba(5,11,25,0.55);
-  --row-hover:     rgba(40,121,255,0.065);
-  --row-hover-border: rgba(40,121,255,0.18);
+  --row-odd:       rgba(28,44,72,0.80);
+  --row-even:      rgba(22,36,60,0.65);
+  --row-hover:     rgba(40,121,255,0.09);
+  --row-hover-border: rgba(40,121,255,0.25);
 }
 
 /* ── Tema día ─────────────────────────────────────────────────── */
@@ -155,9 +155,9 @@ body {
   min-height: 100vh;
   background-color: var(--bg);
   background-image:
-    radial-gradient(ellipse 90% 55% at 8% 0%,   rgba(40,121,255,0.11) 0%, transparent 62%),
-    radial-gradient(ellipse 65% 45% at 92% 5%,   rgba(0,160,220,0.06)  0%, transparent 56%),
-    radial-gradient(ellipse 55% 70% at 50% 100%,  rgba(0,50,140,0.08)  0%, transparent 66%);
+    radial-gradient(ellipse 90% 55% at 8% 0%,   rgba(40,121,255,0.18) 0%, transparent 62%),
+    radial-gradient(ellipse 65% 45% at 92% 5%,   rgba(0,160,220,0.10)  0%, transparent 56%),
+    radial-gradient(ellipse 55% 70% at 50% 100%,  rgba(0,80,180,0.12)  0%, transparent 66%);
   color: var(--text);
   font-family: 'DM Sans', sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -319,7 +319,7 @@ body::after {
 /* ─── Table ──────────────────────────────────────────────────── */
 .app-table { width: 100%; font-size: 13px; border-collapse: collapse; }
 .app-table thead tr {
-  background: linear-gradient(to bottom, rgba(18,32,60,0.98), rgba(11,22,44,0.98));
+  background: linear-gradient(to bottom, rgba(32,52,90,0.98), rgba(24,40,72,0.98));
   border-bottom: 1px solid var(--border-2);
 }
 .app-table th {

@@ -1,5 +1,4 @@
 const pool = require('../utils/db')
-const { getEmpresaIds } = require('../utils/tenant')
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const validarUUID = (id, res) => {
@@ -15,22 +14,12 @@ const SEL = `
 
 async function listar(req, res, next) {
   try {
-    const isAdmin = req.user?.role === 'admin'
-    const params  = []
+    const params = []
     let where = 'WHERE p.activo = true'
 
     if (req.query.empresa_id) {
       params.push(req.query.empresa_id)
       where += ` AND p.empresa_id = $${params.length}`
-    } else if (!isAdmin) {
-      const ids = await getEmpresaIds(req.user.id, false)
-      if (ids.length) {
-        const placeholders = ids.map((_, i) => `$${params.length + i + 1}`).join(',')
-        ids.forEach(id => params.push(id))
-        where += ` AND (p.empresa_id IS NULL OR p.empresa_id IN (${placeholders}))`
-      } else {
-        where += ' AND p.empresa_id IS NULL'
-      }
     }
 
     if (req.query.search) {

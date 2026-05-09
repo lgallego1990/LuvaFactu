@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { TrendingUp, TrendingDown, FileText, DollarSign, Users, Building2, CheckCircle, XCircle } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { TrendingUp, FileText, DollarSign, Users, Building2, CheckCircle, XCircle, AlertTriangle } from 'lucide-react'
 import api from '../lib/api'
 import dayjs from 'dayjs'
 import useAuthStore from '../store/auth'
@@ -148,10 +149,8 @@ function SparkLine({ data, color }) {
   )
 }
 
-function KpiCard({ icon: Icon, label, value, prev, color = '#2879ff', sparkData, formatFn, T }) {
+function KpiCard({ icon: Icon, label, value, color = '#2879ff', sparkData, formatFn, T }) {
   const animated = useCounter(value)
-  const delta = prev > 0 ? ((value - prev) / prev) * 100 : null
-  const up = delta === null ? null : delta >= 0
   const display = formatFn ? formatFn(animated) : fmtMoney(animated)
   return (
     <div
@@ -180,21 +179,6 @@ function KpiCard({ icon: Icon, label, value, prev, color = '#2879ff', sparkData,
           }}>
             <Icon size={16} style={{ color }} />
           </div>
-          {delta !== null && (
-            <div style={{
-              display: 'flex', alignItems: 'center', gap: '4px',
-              background: up ? 'rgba(52,211,153,0.10)' : 'rgba(248,113,113,0.10)',
-              border: `1px solid ${up ? 'rgba(52,211,153,0.28)' : 'rgba(248,113,113,0.28)'}`,
-              borderRadius: '20px', padding: '3px 8px',
-            }}>
-              {up
-                ? <TrendingUp  size={10} style={{ color: '#34d399' }} />
-                : <TrendingDown size={10} style={{ color: '#f87171' }} />}
-              <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '11px', fontWeight: 700, color: up ? '#34d399' : '#f87171' }}>
-                {up ? '+' : ''}{delta.toFixed(1)}%
-              </span>
-            </div>
-          )}
         </div>
         <p style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 700, fontSize: '28px', color: T.textPrimary, lineHeight: 1, marginBottom: '6px', letterSpacing: '-0.02em' }}>
           {display}
@@ -404,58 +388,59 @@ function displayName(user) {
 }
 
 export default function DashboardPage() {
-  const now     = dayjs()
-  const user    = useAuthStore(s => s.user)
-  const dayMode = useThemeStore(s => s.dayMode)
-  const T       = mkTheme(dayMode)
+  const now      = dayjs()
+  const user     = useAuthStore(s => s.user)
+  const dayMode  = useThemeStore(s => s.dayMode)
+  const T        = mkTheme(dayMode)
+  const navigate = useNavigate()
 
   const [empresaFiltro, setEmpresaFiltro] = useState('')
 
   const { data: facturas = [], isLoading } = useQuery({
     queryKey: ['dashboard-facturas'],
     queryFn: () => api.get(`/api/facturas?desde=${now.subtract(13, 'month').startOf('month').format('YYYY-MM-DD')}`),
-    staleTime: 60_000,
   })
-  const { data: empresas = [] } = useQuery({ queryKey: ['empresas'], queryFn: () => api.get('/api/empresas'), staleTime: 60_000 })
-  const { data: clientes = [] } = useQuery({ queryKey: ['clientes'],  queryFn: () => api.get('/api/clientes'),  staleTime: 60_000 })
+  const { data: empresas = [] } = useQuery({ queryKey: ['empresas'], queryFn: () => api.get('/api/empresas') })
+  const { data: clientes = [] } = useQuery({ queryKey: ['clientes'],  queryFn: () => api.get('/api/clientes') })
 
   const facts = useMemo(
     () => empresaFiltro ? facturas.filter(f => f.empresa_id === empresaFiltro) : facturas,
     [facturas, empresaFiltro]
   )
 
-  const thisMes   = now.format('YYYY-MM')
-  const prevMes   = now.subtract(1, 'month').format('YYYY-MM')
-  const thisFacts = facts.filter(f => f.fecha?.slice(0, 7) === thisMes)
-  const prevFacts = facts.filter(f => f.fecha?.slice(0, 7) === prevMes)
+  const factsActivas = useMemo(() => facts.filter(f => f.estado === 'emitida' || f.estado === 'pagada'), [facts])
 
-  const totalMes     = thisFacts.reduce((s, f) => s + Number(f.importe_total || 0), 0)
-  const totalPrevMes = prevFacts.reduce((s, f) => s + Number(f.importe_total || 0), 0)
-  const ivaMes       = thisFacts.reduce((s, f) => s + Number(f.importe_iva   || 0), 0)
-  const countMes     = thisFacts.length
-  const countPrev    = prevFacts.length
+  const thisMes   = now.format('YYYY-MM')
+  const thisFacts = factsActivas.filter(f => f.fecha?.slice(0, 7) === thisMes)
+
+  const impagas     = factsActivas.filter(f => f.estado === 'emitida' && f.fecha?.slice(0, 7) < thisMes)
+  const totalImpagas = impagas.reduce((s, f) => s + Number(f.importe_total || 0), 0)
+
+  const totalMes = thisFacts.reduce((s, f) => s + Number(f.importe_total || 0), 0)
+  const ivaMes   = thisFacts.reduce((s, f) => s + Number(f.importe_iva   || 0), 0)
+  const countMes = thisFacts.length
 
   const barData = useMemo(() => Array.from({ length: 6 }, (_, i) => {
     const m = now.subtract(5 - i, 'month')
-    const total = facts.filter(f => f.fecha?.slice(0, 7) === m.format('YYYY-MM'))
+    const total = factsActivas.filter(f => f.fecha?.slice(0, 7) === m.format('YYYY-MM'))
       .reduce((s, f) => s + Number(f.importe_total || 0), 0)
     return { month: MONTHS[m.month()], total }
-  }), [facts])
+  }), [factsActivas])
 
   const { sparkMoney, sparkCount } = useMemo(() => {
     const money = [], count = []
     for (let i = 0; i < 30; i++) {
       const day = now.subtract(29 - i, 'day').format('YYYY-MM-DD')
-      const dayFacts = facts.filter(f => f.fecha === day)
+      const dayFacts = factsActivas.filter(f => f.fecha === day)
       money.push(dayFacts.reduce((s, f) => s + Number(f.importe_total || 0), 0))
       count.push(dayFacts.length)
     }
     return { sparkMoney: money, sparkCount: count }
-  }, [facts])
+  }, [factsActivas])
 
   const donutData = useMemo(() => {
     const g = {}
-    for (const f of facts) {
+    for (const f of factsActivas) {
       const k = tipoKey(f)
       if (!g[k]) g[k] = { value: 0, count: 0 }
       g[k].value += Number(f.importe_total || 0)
@@ -463,18 +448,29 @@ export default function DashboardPage() {
     }
     return Object.entries(g).sort((a, b) => b[1].value - a[1].value)
       .map(([key, v]) => ({ key, label: TIPO_LABELS[key] || key, ...v }))
-  }, [facts])
+  }, [factsActivas])
 
-  const topClientes = useMemo(() => {
+  const clientesImpagas = useMemo(() => {
     const g = {}
-    for (const f of facts) {
+    for (const f of impagas) {
       const id = f.cliente_id
       if (!g[id]) g[id] = { nombre: f.clientes?.razon_social || '—', total: 0, count: 0 }
       g[id].total += Number(f.importe_total || 0)
       g[id].count += 1
     }
     return Object.values(g).sort((a, b) => b.total - a.total).slice(0, 5)
-  }, [facts])
+  }, [impagas])
+
+  const topClientes = useMemo(() => {
+    const g = {}
+    for (const f of factsActivas) {
+      const id = f.cliente_id
+      if (!g[id]) g[id] = { nombre: f.clientes?.razon_social || '—', total: 0, count: 0 }
+      g[id].total += Number(f.importe_total || 0)
+      g[id].count += 1
+    }
+    return Object.values(g).sort((a, b) => b.total - a.total).slice(0, 5)
+  }, [factsActivas])
 
   const maxCliente = topClientes[0]?.total || 1
   const ultimas    = (empresaFiltro ? facturas.filter(f => f.empresa_id === empresaFiltro) : facturas).slice(0, 8)
@@ -525,12 +521,89 @@ export default function DashboardPage() {
         )}
       </div>
 
+      {/* ── Alerta facturas impagas ── */}
+      {impagas.length > 0 && (
+        <div style={{
+          background: dayMode ? 'rgba(245,158,11,0.06)' : 'rgba(245,158,11,0.07)',
+          border: '1px solid rgba(245,158,11,0.28)',
+          borderRadius: '16px',
+          padding: '20px 24px',
+          marginBottom: '20px',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: clientesImpagas.length > 0 ? '16px' : '0' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <div style={{
+                width: '36px', height: '36px', borderRadius: '10px',
+                background: 'rgba(245,158,11,0.15)', border: '1px solid rgba(245,158,11,0.30)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+              }}>
+                <AlertTriangle size={16} style={{ color: '#f59e0b' }} />
+              </div>
+              <div>
+                <p style={{ fontFamily: "'Instrument Sans', sans-serif", fontWeight: 700, fontSize: '14px', color: '#f59e0b', letterSpacing: '-0.01em' }}>
+                  Facturas impagas
+                </p>
+                <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '12px', color: T.textMuted, marginTop: '2px' }}>
+                  {impagas.length} {impagas.length === 1 ? 'comprobante emitido sin cobrar' : 'comprobantes emitidos sin cobrar'}
+                </p>
+              </div>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+              <div style={{ textAlign: 'right' }}>
+                <p style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 700, fontSize: '20px', color: '#f59e0b', letterSpacing: '-0.02em' }}>
+                  {fmtMoneyFull(totalImpagas)}
+                </p>
+                <p style={{ fontFamily: "'Instrument Sans', sans-serif", fontSize: '10px', fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: T.textMuted }}>
+                  Total pendiente
+                </p>
+              </div>
+              <button
+                onClick={() => navigate('/facturas')}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: '6px',
+                  background: 'rgba(245,158,11,0.15)', border: '1px solid rgba(245,158,11,0.35)',
+                  borderRadius: '8px', padding: '8px 14px', cursor: 'pointer',
+                  color: '#f59e0b', fontFamily: "'Instrument Sans', sans-serif",
+                  fontWeight: 700, fontSize: '12px', letterSpacing: '0.04em',
+                  transition: 'background 0.15s',
+                }}
+                onMouseEnter={e => e.currentTarget.style.background = 'rgba(245,158,11,0.25)'}
+                onMouseLeave={e => e.currentTarget.style.background = 'rgba(245,158,11,0.15)'}
+              >
+                Ver todas
+              </button>
+            </div>
+          </div>
+
+          {clientesImpagas.length > 0 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {clientesImpagas.map((c, i) => (
+                <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                    <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '10px', color: 'rgba(245,158,11,0.5)', fontWeight: 700, flexShrink: 0 }}>
+                      {String(i + 1).padStart(2, '0')}
+                    </span>
+                    <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '13px', color: T.textSecondary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {c.nombre}
+                    </span>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0, marginLeft: '12px' }}>
+                    <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '11px', color: T.textMuted }}>{c.count} fact.</span>
+                    <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '13px', color: '#f59e0b', fontWeight: 700 }}>{fmtMoney(c.total)}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* ── KPI Cards ── */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '14px', marginBottom: '20px' }}>
-        <KpiCard T={T} icon={DollarSign} label="Facturado este mes" value={totalMes} prev={totalPrevMes} color="#2879ff" sparkData={sparkMoney} />
-        <KpiCard T={T} icon={FileText}   label="Facturas emitidas"  value={countMes} prev={countPrev}    color="#7ab4f5" sparkData={sparkCount} formatFn={v => Math.round(v).toString()} />
-        <KpiCard T={T} icon={TrendingUp} label="IVA del mes"        value={ivaMes}   prev={0}            color="#34d399" sparkData={sparkMoney.map(v => v * 0.175)} />
-        <KpiCard T={T} icon={Users}      label="Clientes activos"   value={clientes.length} prev={0}     color="#d4a853" formatFn={v => Math.round(v).toString()} />
+        <KpiCard T={T} icon={DollarSign} label="Facturado este mes" value={totalMes} color="#2879ff" sparkData={sparkMoney} />
+        <KpiCard T={T} icon={FileText}   label="Facturas emitidas"  value={countMes} color="#7ab4f5" sparkData={sparkCount} formatFn={v => Math.round(v).toString()} />
+        <KpiCard T={T} icon={TrendingUp} label="IVA del mes"        value={ivaMes}   color="#34d399" sparkData={sparkMoney.map(v => v * 0.175)} />
+        <KpiCard T={T} icon={Users}      label="Clientes activos"   value={clientes.length} color="#d4a853" formatFn={v => Math.round(v).toString()} />
       </div>
 
       {/* ── Charts ── */}
@@ -634,7 +707,7 @@ export default function DashboardPage() {
                       {fmtMoney(f.importe_total)}
                     </p>
                     <p style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '10px', color: T.textVeryDim, marginTop: '1px' }}>
-                      {dayjs(f.fecha).format('DD/MM/YY')}
+                      {(([y,m,d]) => `${d}/${m}/${y.slice(2)}`)((f.fecha||'').slice(0,10).split('-'))}
                     </p>
                   </div>
                 </div>

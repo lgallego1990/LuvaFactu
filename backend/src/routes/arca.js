@@ -3,7 +3,7 @@ const pool   = require('../utils/db');
 const arcaSvc = require('../services/arca');
 
 async function getEmpresa(id, req, res) {
-  const isAdmin = req.user?.role === 'admin';
+  const isAdmin = ['admin','super_admin'].includes(req.user?.role);
   const params  = [id];
   let where = 'WHERE id = $1';
   if (!isAdmin) { params.push(req.user.id); where += ' AND user_id = $2'; }

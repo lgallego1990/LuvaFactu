@@ -389,9 +389,12 @@ async function generarPDF(factura, res) {
 
   const doc = new PDFDocument({ size: 'A4', margin: 0, autoFirstPage: false });
 
-  const nroFmt   = String(factura.nro_cbte).padStart(8, '0');
-  const fechaFmt = (factura.fecha || '').replace(/-/g, '');
-  const filename = `LUVA${factura.tipo_cbte_key}${nroFmt}-${fechaFmt}.pdf`;
+  const nroFmt    = String(factura.nro_cbte).padStart(8, '0');
+  const pvFmt     = String(factura.punto_venta || 1).padStart(4, '0');
+  const fechaFmt  = (factura.fecha || '').replace(/-/g, '');
+  const clienteRaw = (factura.cliente?.razon_social || 'CLIENTE').toUpperCase();
+  const clienteFmt = clienteRaw.replace(/[^A-Z0-9]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
+  const filename  = `LUVAFC-${clienteFmt}-${fechaFmt}-${pvFmt}-${nroFmt}.pdf`;
 
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);

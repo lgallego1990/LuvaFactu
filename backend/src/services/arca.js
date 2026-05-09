@@ -203,7 +203,7 @@ async function solicitarCAE(empresa, factura, nroCbte) {
           PtoVta:  Number(factura.cbte_asoc.punto_venta),
           Nro:     Number(factura.cbte_asoc.nro_cbte),
           Cuit:    Number(empresa.cuit.replace(/-/g, '')),
-          CbteFch: (factura.cbte_asoc.fecha || '').replace(/-/g, ''),
+          CbteFch: String(factura.cbte_asoc.fecha || '').slice(0, 10).replace(/-/g, ''),
         }],
       },
     }),

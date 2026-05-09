@@ -1,7 +1,9 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 
 export default function Modal({ title, onClose, children, size = 'md' }) {
+  const mdOnBackdrop = useRef(false)
+
   useEffect(() => {
     document.body.style.overflow = 'hidden'
     return () => { document.body.style.overflow = '' }
@@ -16,7 +18,11 @@ export default function Modal({ title, onClose, children, size = 'md' }) {
   } : {}
 
   return createPortal(
-    <div className="app-modal-backdrop" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+    <div
+      className="app-modal-backdrop"
+      onMouseDown={e => { mdOnBackdrop.current = e.target === e.currentTarget }}
+      onClick={e => { if (e.target === e.currentTarget && mdOnBackdrop.current) onClose() }}
+    >
       <div className="app-modal" style={lgStyle}>
         <div className="app-modal-header">
           <h3 className="app-modal-title">{title}</h3>

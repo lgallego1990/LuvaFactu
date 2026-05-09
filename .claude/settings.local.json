@@ -3,7 +3,31 @@
     "allow": [
       "Bash(claude mcp *)",
       "mcp__supabase__list_tables",
-      "mcp__supabase__execute_sql"
+      "mcp__supabase__execute_sql",
+      "Bash(docker compose *)",
+      "Bash(psql \"postgresql://facturador:LuvaFactura2024@localhost:5432/facturador\" -c \"SELECT id, email, role, created_at FROM users ORDER BY created_at;\")",
+      "Bash(node -e \"const bcrypt = require\\('bcryptjs'\\); bcrypt.hash\\('LuvaAdmin2024!', 12\\).then\\(h => console.log\\(h\\)\\);\")",
+      "Bash(node -e \"const bcrypt = require\\('bcrypt'\\); bcrypt.hash\\('LuvaAdmin2024!', 12\\).then\\(h => console.log\\(h\\)\\);\")",
+      "Bash(psql *)",
+      "Read(//usr/local/bin/**)",
+      "Read(//usr/bin/**)",
+      "Read(//etc/nginx/**)",
+      "Bash(npm run *)",
+      "Bash(pm2 restart *)",
+      "Bash(pm2 list *)",
+      "Bash(pm2 logs *)",
+      "Bash(node -e ' *)",
+      "Bash(node *)",
+      "Bash(git -C /opt/luvaFactu log --oneline --all)",
+      "Bash(git -C /opt/luvaFactu show HEAD:backend/.env)",
+      "Bash(git -C /opt/luvaFactu log --all --full-history -- backend/.env)",
+      "Bash(cat)",
+      "Bash(rm send_test_email.js)",
+      "Bash(systemctl restart *)",
+      "Bash(systemctl list-units *)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" \"https://facturacion.luva.ar/api/facturas/descargar/TOKEN_INVALIDO\")",
+      "Bash(openssl genrsa *)",
+      "Bash(kill %1)"
     ]
   },
   "enabledMcpjsonServers": [

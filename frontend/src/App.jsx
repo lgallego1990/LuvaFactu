@@ -4,6 +4,7 @@ import useAuthStore from './store/auth'
 import useThemeStore from './store/theme'
 import Layout from './components/layout/Layout'
 import LoginPage from './pages/LoginPage'
+import RegistroPage from './pages/RegistroPage'
 import FacturasPage from './pages/FacturasPage'
 import NuevaFacturaPage from './pages/NuevaFacturaPage'
 import ClientesPage from './pages/ClientesPage'
@@ -11,19 +12,28 @@ import ProductosPage from './pages/ProductosPage'
 import EmpresasPage from './pages/EmpresasPage'
 import UsuariosPage from './pages/UsuariosPage'
 import DashboardPage from './pages/DashboardPage'
+import PoliticasPage from './pages/PoliticasPage'
 
 function ProtectedRoute({ children }) {
-  const { session, loading } = useAuthStore()
+  const { token, loading } = useAuthStore()
   if (loading) return <div className="flex items-center justify-center h-screen text-gray-400 font-manrope">Cargando...</div>
-  if (!session) return <Navigate to="/login" replace />
+  if (!token) return <Navigate to="/login" replace />
   return children
 }
 
 function AdminRoute({ children }) {
-  const { session, role, loading } = useAuthStore()
+  const { token, role, loading } = useAuthStore()
   if (loading) return null
-  if (!session) return <Navigate to="/login" replace />
-  if (role !== 'admin') return <Navigate to="/facturas" replace />
+  if (!token) return <Navigate to="/login" replace />
+  if (!['admin', 'super_admin'].includes(role)) return <Navigate to="/facturas" replace />
+  return children
+}
+
+function SuperAdminRoute({ children }) {
+  const { token, role, loading } = useAuthStore()
+  if (loading) return null
+  if (!token) return <Navigate to="/login" replace />
+  if (role !== 'super_admin') return <Navigate to="/facturas" replace />
   return children
 }
 
@@ -40,7 +50,8 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/login" element={<LoginPage />} />
+        <Route path="/login"    element={<LoginPage />} />
+        <Route path="/registro" element={<RegistroPage />} />
         <Route path="/" element={<ProtectedRoute><Layout /></ProtectedRoute>}>
           <Route index element={<Navigate to="/dashboard" replace />} />
           <Route path="dashboard"       element={<DashboardPage />} />
@@ -50,6 +61,7 @@ export default function App() {
           <Route path="productos"       element={<ProductosPage />} />
           <Route path="empresas"        element={<EmpresasPage />} />
           <Route path="usuarios"        element={<AdminRoute><UsuariosPage /></AdminRoute>} />
+          <Route path="politicas"       element={<SuperAdminRoute><PoliticasPage /></SuperAdminRoute>} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

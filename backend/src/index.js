@@ -78,6 +78,9 @@ app.get('/health', (_req, res) => res.json({ ok: true }));
 // Ruta de auth — SIN middleware de auth (es el login)
 app.use('/api/auth', require('./routes/auth'));
 
+// Descarga pública de facturas por token (no requiere sesión)
+app.get('/api/facturas/descargar/:token', require('./controllers/facturas').descargarPorToken);
+
 // Middleware de auth para todas las rutas /api restantes
 const auth = require('./middleware/auth');
 app.use('/api', auth);
@@ -88,13 +91,17 @@ app.use('/api/productos', require('./routes/productos'));
 app.use('/api/facturas',  require('./routes/facturas'));
 app.use('/api/arca',      require('./routes/arca'));
 app.use('/api/usuarios',  require('./routes/usuarios'));
+app.use('/api/politicas', require('./routes/politicas'));
 app.use('/api/padron',    require('./routes/padron'));
 
 // Servir frontend estático (React build)
 const distPath = path.join(__dirname, '..', '..', 'frontend', 'dist');
 if (fs.existsSync(distPath)) {
-  app.use(express.static(distPath));
-  app.get('*', (_req, res) => res.sendFile(path.join(distPath, 'index.html')));
+  app.use(express.static(distPath, { etag: true, lastModified: true }));
+  app.get('*', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    res.sendFile(path.join(distPath, 'index.html'));
+  });
 } else {
   console.warn('[WARN] frontend/dist no encontrado — ejecutar: cd frontend && npm run build');
 }

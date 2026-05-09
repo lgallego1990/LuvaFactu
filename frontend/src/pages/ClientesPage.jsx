@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Modal from '../components/Modal'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Users, Plus, Edit2, Search, Trash2 } from 'lucide-react'
+import { Users, Plus, Edit2, Search, Trash2, X } from 'lucide-react'
 import api from '../lib/api'
 import useAuthStore from '../store/auth'
 
@@ -38,7 +38,7 @@ function DI({ value, onChange, onBlur: onBlurProp, type = 'text', placeholder, r
 
 export default function ClientesPage() {
   const qc      = useQueryClient()
-  const isAdmin = useAuthStore(s => s.role === 'admin')
+  const isAdmin = useAuthStore(s => ['admin','super_admin'].includes(s.role))
   const [search, setSearch] = useState('')
   const [modal, setModal]   = useState(null)
 
@@ -144,7 +144,10 @@ export default function ClientesPage() {
 
 function ClienteForm({ initial, onSave, loading, error }) {
   const [d, setD]           = useState(initial)
-  const [padronState, setPadronState] = useState({ loading: false, ok: null }) // ok: true|false|null
+  const [padronState, setPadronState] = useState({ loading: false, ok: null })
+  const [emails, setEmails] = useState(
+    () => initial.email ? initial.email.split(',').map(e => e.trim()).filter(Boolean) : ['']
+  )
   const set = (k, v) => setD(p => ({ ...p, [k]: v }))
 
   const buscarEnPadron = async (cuit) => {
@@ -155,9 +158,9 @@ function ClienteForm({ initial, onSave, loading, error }) {
       const data = await api.get(`/api/padron/${digits}`)
       setD(p => ({
         ...p,
-        razon_social:  p.razon_social || data.razon_social,
+        razon_social:  data.razon_social || p.razon_social,
         condicion_iva: data.condicion_iva,
-        domicilio:     p.domicilio    || data.domicilio,
+        domicilio:     data.domicilio    || p.domicilio,
       }))
       setPadronState({ loading: false, ok: true })
     } catch {
@@ -165,8 +168,17 @@ function ClienteForm({ initial, onSave, loading, error }) {
     }
   }
 
+  const handleSubmit = (e) => {
+    e.preventDefault()
+    onSave({ ...d, email: emails.filter(Boolean).join(',') })
+  }
+
+  const addEmail    = () => setEmails(p => [...p, ''])
+  const removeEmail = (i) => setEmails(p => p.filter((_, idx) => idx !== i))
+  const updateEmail = (i, val) => setEmails(p => p.map((e, idx) => idx === i ? val : e))
+
   return (
-    <form onSubmit={e => { e.preventDefault(); onSave(d) }} className="space-y-3">
+    <form onSubmit={handleSubmit} className="space-y-3">
       <Field label="Razón Social"><DI required value={d.razon_social} onChange={e => set('razon_social', e.target.value)} /></Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label={
@@ -196,10 +208,58 @@ function ClienteForm({ initial, onSave, loading, error }) {
         </select>
       </Field>
       <Field label="Domicilio"><DI value={d.domicilio||''} onChange={e => set('domicilio', e.target.value)} /></Field>
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Email"><DI type="email" value={d.email||''} onChange={e => set('email', e.target.value)} /></Field>
-        <Field label="Teléfono"><DI value={d.telefono||''} onChange={e => set('telefono', e.target.value)} /></Field>
-      </div>
+
+      <Field label={
+        <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <span>Email</span>
+          <button
+            type="button"
+            onClick={addEmail}
+            style={{
+              display: 'inline-flex', alignItems: 'center', gap: '3px',
+              background: 'none', border: 'none', cursor: 'pointer',
+              color: 'var(--accent)', fontFamily: "'DM Sans', sans-serif",
+              fontSize: '11px', fontWeight: 600, padding: '0',
+            }}
+          >
+            <Plus size={11} /> Agregar
+          </button>
+        </span>
+      }>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          {emails.map((email, i) => (
+            <div key={i} style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+              <input
+                type="email"
+                value={email}
+                onChange={e => updateEmail(i, e.target.value)}
+                placeholder="correo@ejemplo.com"
+                className="w-full rounded-lg px-3 py-2 text-sm outline-none"
+                style={{ ...inpStyle, fontFamily: "'DM Sans', sans-serif", flex: 1 }}
+                onFocus={focus}
+                onBlur={blur}
+              />
+              {emails.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => removeEmail(i)}
+                  style={{
+                    flexShrink: 0, background: 'none', border: 'none', cursor: 'pointer',
+                    color: 'var(--text-5)', padding: '4px', borderRadius: '6px',
+                    display: 'flex', alignItems: 'center', transition: 'color 0.15s',
+                  }}
+                  onMouseEnter={e => e.currentTarget.style.color = '#f87171'}
+                  onMouseLeave={e => e.currentTarget.style.color = 'var(--text-5)'}
+                >
+                  <X size={13} />
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      </Field>
+
+      <Field label="Teléfono"><DI value={d.telefono||''} onChange={e => set('telefono', e.target.value)} /></Field>
       <Field label="Notas"><DI value={d.notas||''} onChange={e => set('notas', e.target.value)} rows={2} /></Field>
       {error && <p className="text-sm rounded-lg px-3 py-2" style={{ fontFamily: "'DM Sans', sans-serif" }}>{error}</p>}
       <button type="submit" disabled={loading} className="app-btn w-full justify-center py-2.5" style={{ opacity: loading ? 0.6 : 1 }}>

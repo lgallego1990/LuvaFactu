@@ -7,7 +7,7 @@ router.get('/:cuit', async (req, res, next) => {
     const cuit = req.params.cuit.replace(/\D/g, '');
     if (cuit.length !== 11) return res.status(400).json({ error: 'CUIT inválido — debe tener 11 dígitos' });
 
-    const isAdmin = req.user?.role === 'admin';
+    const isAdmin = ['admin','super_admin'].includes(req.user?.role);
     const params  = [true];
     let where = 'WHERE tiene_certificados = $1';
     if (!isAdmin) { params.push(req.user.id); where += ` AND user_id = $2`; }
