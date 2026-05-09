@@ -331,4 +331,111 @@ async function enviarCodigo2FA(destinatario, codigo) {
   });
 }
 
-module.exports = { enviarFactura, enviarInvitacion, enviarCodigo2FA };
+// ─── Email de presupuesto ──────────────────────────────────────────────────────
+async function enviarPresupuesto(destinatario, presupuesto, empresa, publicUrl, cc = null) {
+  if (!destinatario || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(destinatario))
+    throw new Error('Email de destinatario inválido')
+
+  const transporter = createTransport()
+  const from        = process.env.SMTP_FROM || `"LUVA Presupuestos" <${process.env.SMTP_USER}>`
+  const logoUrl     = `${baseUrl()}/Logo%20LUVA%20final%20sin%20margenes.png`
+  const fmtARS      = n => Number(n).toLocaleString('es-AR', { minimumFractionDigits: 2 })
+  const clienteNombre = presupuesto.cliente?.razon_social || destinatario
+
+  const itemsHtml = (presupuesto.items || []).map(i => `
+    <tr>
+      <td style="padding:8px 12px;font-size:13px;color:#374151;border-bottom:1px solid #f0f0f0;">${i.descripcion}</td>
+      <td style="padding:8px 12px;font-size:13px;color:#374151;text-align:center;border-bottom:1px solid #f0f0f0;">${Number(i.cantidad)}</td>
+      <td style="padding:8px 12px;font-size:13px;color:#374151;text-align:right;border-bottom:1px solid #f0f0f0;">$ ${fmtARS(i.precio_unitario)}</td>
+      <td style="padding:8px 12px;font-size:13px;color:#374151;text-align:right;border-bottom:1px solid #f0f0f0;">$ ${fmtARS(i.subtotal)}</td>
+    </tr>`).join('')
+
+  const descuentoHtml = Number(presupuesto.descuento_pct) > 0 ? `
+    <tr>
+      <td colspan="3" style="padding:6px 12px;font-size:13px;color:#6b7280;text-align:right;">
+        Descuento (${presupuesto.descuento_pct}%${presupuesto.descuento_motivo ? ' — ' + presupuesto.descuento_motivo : ''}):
+      </td>
+      <td style="padding:6px 12px;font-size:13px;color:#e53e3e;text-align:right;">- $ ${fmtARS(presupuesto.descuento_importe)}</td>
+    </tr>` : ''
+
+  const bodyContent = `
+    <p style="margin:0 0 6px;font-size:20px;font-weight:700;color:#0c1e40;">¡Hola${clienteNombre ? `, ${clienteNombre}` : ''}!</p>
+    <p style="margin:0 0 24px;font-size:14px;color:#6b7280;">
+      Te enviamos el <strong style="color:#374151;">Presupuesto ${presupuesto.numero}</strong> de <strong style="color:#374151;">${empresa.name}</strong>.
+    </p>
+
+    <table cellpadding="0" cellspacing="0" width="100%" style="margin-bottom:24px;border-radius:8px;overflow:hidden;border:1px solid #e5e7eb;">
+      <thead>
+        <tr style="background:#f5f7fa;">
+          <th style="padding:10px 12px;font-size:12px;font-weight:700;color:#374151;text-align:left;">Descripción</th>
+          <th style="padding:10px 12px;font-size:12px;font-weight:700;color:#374151;text-align:center;">Cant.</th>
+          <th style="padding:10px 12px;font-size:12px;font-weight:700;color:#374151;text-align:right;">Precio unit.</th>
+          <th style="padding:10px 12px;font-size:12px;font-weight:700;color:#374151;text-align:right;">Subtotal</th>
+        </tr>
+      </thead>
+      <tbody>${itemsHtml}</tbody>
+      <tfoot>
+        ${descuentoHtml}
+        <tr style="background:#f5f7fa;">
+          <td colspan="3" style="padding:10px 12px;font-size:14px;font-weight:700;color:#0c1e40;text-align:right;">TOTAL:</td>
+          <td style="padding:10px 12px;font-size:15px;font-weight:800;color:#1a4fd0;text-align:right;">$ ${fmtARS(presupuesto.total)}</td>
+        </tr>
+      </tfoot>
+    </table>
+
+    ${presupuesto.notas ? `<p style="margin:0 0 20px;font-size:13px;color:#6b7280;font-style:italic;">${presupuesto.notas}</p>` : ''}
+
+    <table cellpadding="0" cellspacing="0" style="margin:0 auto 28px;">
+      <tr>
+        <td style="background:#1a4fd0;border-radius:10px;">
+          <a href="${publicUrl}" style="display:block;padding:14px 36px;font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;">
+            Ver y responder presupuesto
+          </a>
+        </td>
+      </tr>
+    </table>
+
+    <p style="margin:0;font-size:11px;color:#9ca3af;line-height:1.6;">
+      ${empresa.name}${empresa.cuit ? ' · CUIT ' + empresa.cuit : ''}${empresa.phone ? ' · ' + empresa.phone : ''}
+    </p>`
+
+  const html    = layout({ logoUrl, title: `Presupuesto ${presupuesto.numero} — ${empresa.name}`, preheader: `Presupuesto ${presupuesto.numero} por $ ${fmtARS(presupuesto.total)}`, bodyContent, footerLabel: `${empresa.name} · Presupuestos` })
+  const subject = `Presupuesto ${presupuesto.numero} — ${empresa.name}`
+  const text    = `Presupuesto ${presupuesto.numero}\nTotal: $ ${fmtARS(presupuesto.total)}\n\nVer en: ${publicUrl}`
+
+  const bcc = process.env.EMAIL_BCC_GARANTIZADO || ''
+  await transporter.sendMail({ from, to: destinatario, ...(cc ? { cc } : {}), ...(bcc ? { bcc } : {}), subject, html, text })
+}
+
+// ─── Notificación de respuesta de presupuesto ──────────────────────────────────
+async function enviarRespuestaPresupuesto(creadorEmail, presupuesto, respuesta) {
+  if (!creadorEmail) return
+  const transporter  = createTransport()
+  const from         = process.env.SMTP_FROM || `"LUVA Presupuestos" <${process.env.SMTP_USER}>`
+  const logoUrl      = `${baseUrl()}/Logo%20LUVA%20final%20sin%20margenes.png`
+  const aceptado     = respuesta.accion === 'aceptado'
+  const colorBadge   = aceptado ? '#0d643c' : '#c0392b'
+  const emoji        = aceptado ? '✅' : '❌'
+  const clienteNombre = presupuesto.cliente?.razon_social || 'el cliente'
+
+  const bodyContent = `
+    <p style="margin:0 0 20px;font-size:20px;font-weight:700;color:#0c1e40;">
+      ${emoji} Presupuesto ${aceptado ? 'ACEPTADO' : 'RECHAZADO'}
+    </p>
+    <table cellpadding="0" cellspacing="0" width="100%" style="margin-bottom:24px;">
+      <tr><td style="background:#f5f7fa;border-left:4px solid ${colorBadge};border-radius:8px;padding:20px 24px;">
+        <p style="margin:0 0 10px;font-size:15px;font-weight:700;color:${colorBadge};">
+          ${presupuesto.numero} — ${clienteNombre}
+        </p>
+        <p style="margin:0 0 6px;font-size:13px;color:#374151;"><strong>Firmante:</strong> ${respuesta.nombre} ${respuesta.apellido} (DNI ${respuesta.dni})</p>
+        <p style="margin:0;font-size:13px;color:#374151;"><strong>Fecha:</strong> ${new Date(respuesta.fecha).toLocaleString('es-AR')}</p>
+      </td></tr>
+    </table>`
+
+  const html    = layout({ logoUrl, title: `Presupuesto ${aceptado ? 'aceptado' : 'rechazado'}`, preheader: `${presupuesto.numero} fue ${respuesta.accion} por ${respuesta.nombre} ${respuesta.apellido}`, bodyContent, footerLabel: 'LUVA · Presupuestos' })
+  const subject = `${emoji} ${presupuesto.numero} ${aceptado ? 'ACEPTADO' : 'RECHAZADO'} — ${clienteNombre}`
+
+  await transporter.sendMail({ from, to: creadorEmail, subject, html, text: subject })
+}
+
+module.exports = { enviarFactura, enviarInvitacion, enviarCodigo2FA, enviarPresupuesto, enviarRespuestaPresupuesto };

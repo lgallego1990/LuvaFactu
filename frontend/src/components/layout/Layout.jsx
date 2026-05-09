@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { FileText, Users, Package, Building2, LogOut, UserCog, LayoutDashboard, Sun, Moon, ShieldCheck, Crown, Settings, ChevronLeft, ChevronRight } from 'lucide-react'
+import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom'
+import { FileText, Users, Package, Building2, LogOut, UserCog, Sun, Moon, ShieldCheck, Crown, Settings, ChevronLeft, ChevronRight, ClipboardList, Plus, ChevronDown, Receipt, TrendingUp, List } from 'lucide-react'
 import useAuthStore from '../../store/auth'
 import useThemeStore from '../../store/theme'
 
@@ -10,7 +10,8 @@ const SIDEBAR_COMPACT = 56
 export default function Layout() {
   const { user, role, logout } = useAuthStore()
   const { dayMode, toggle }    = useThemeStore()
-  const navigate = useNavigate()
+  const navigate  = useNavigate()
+  const location  = useLocation()
   const isAdmin      = ['admin', 'super_admin'].includes(role)
   const isSuperAdmin = role === 'super_admin'
   const initial  = user?.email?.[0]?.toUpperCase() || '?'
@@ -18,23 +19,23 @@ export default function Layout() {
   const [collapsed, setCollapsed] = useState(() => {
     try { return localStorage.getItem('sidebar-collapsed') === 'true' } catch { return false }
   })
+  const [factOpen,   setFactOpen]   = useState(() => ['/facturas', '/dashboard'].some(p => location.pathname.startsWith(p)))
+  const [presupOpen, setPresupOpen] = useState(() => location.pathname.startsWith('/presupuestos'))
+
   useEffect(() => {
     try { localStorage.setItem('sidebar-collapsed', String(collapsed)) } catch {}
   }, [collapsed])
+
+  useEffect(() => {
+    if (['/facturas', '/dashboard'].some(p => location.pathname.startsWith(p))) setFactOpen(true)
+    if (location.pathname.startsWith('/presupuestos')) setPresupOpen(true)
+  }, [location.pathname])
 
   const W = collapsed ? SIDEBAR_COMPACT : SIDEBAR_FULL
 
   const SB = dayMode
     ? { bg: 'linear-gradient(180deg, #ffffff 0%, #f4f8ff 60%, #edf2ff 100%)', border: 'rgba(40,121,255,0.15)', glow: 'rgba(40,121,255,0.05)', text: '#5a80a8', textSub: 'rgba(80,120,180,0.5)' }
     : { bg: 'linear-gradient(180deg, #060d1f 0%, #050b18 60%, #040910 100%)', border: 'rgba(40,121,255,0.11)', glow: 'rgba(40,121,255,0.08)', text: 'rgba(120,165,210,0.7)', textSub: 'rgba(82,111,144,0.55)' }
-
-  const NAV = [
-    { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-    { to: '/facturas',  icon: FileText,         label: 'Facturas'  },
-    { to: '/clientes',  icon: Users,            label: 'Clientes'  },
-    { to: '/productos', icon: Package,          label: 'Productos' },
-    { to: '/empresas',  icon: Building2,        label: 'Empresas'  },
-  ]
 
   return (
     <div style={{ display: 'flex', height: '100vh', background: 'var(--bg)' }}>
@@ -99,19 +100,100 @@ export default function Layout() {
           overflowY: 'auto', overflowX: 'hidden', position: 'relative', zIndex: 1,
           transition: 'padding 0.22s',
         }}>
-          {!collapsed && <NavSection label="Gestión" />}
-          {NAV.map(({ to, icon: Icon, label }) => (
-            <NavItem key={to} to={to} icon={Icon} label={label} collapsed={collapsed} />
-          ))}
 
+          {/* ── Facturación ── */}
+          {!collapsed && <NavSection label="Facturación" />}
+          {collapsed ? (
+            <NavItem to="/facturas" icon={Receipt} label="Facturación" collapsed={collapsed} />
+          ) : (
+            <div>
+              <button
+                onClick={() => setFactOpen(o => !o)}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: '10px',
+                  width: '100%', padding: '8px 11px', borderRadius: '8px',
+                  background: 'none', border: 'none', cursor: 'pointer',
+                  fontFamily: "'Instrument Sans', sans-serif", fontSize: '13px', fontWeight: 500,
+                  color: 'var(--text-4)', transition: 'all 0.15s',
+                  borderLeft: '2px solid transparent',
+                }}
+                onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.03)'; e.currentTarget.style.color = 'var(--text-3)' }}
+                onMouseLeave={e => { e.currentTarget.style.background = 'none'; e.currentTarget.style.color = 'var(--text-4)' }}
+              >
+                <Receipt size={14} style={{ color: 'var(--text-5)', flexShrink: 0 }} />
+                <span style={{ flex: 1, textAlign: 'left' }}>Facturación</span>
+                <ChevronDown size={12} style={{
+                  color: 'var(--text-5)', flexShrink: 0,
+                  transform: factOpen ? 'rotate(180deg)' : 'none',
+                  transition: 'transform 0.2s',
+                }} />
+              </button>
+              {factOpen && (
+                <div style={{ paddingLeft: '10px', marginTop: '1px', display: 'flex', flexDirection: 'column', gap: '1px' }}>
+                  <NavItem to="/facturas/nueva" icon={Plus}       label="Nueva operación"   collapsed={false} sub />
+                  <NavItem to="/facturas"       icon={List}       label="Facturas realizadas" collapsed={false} sub end />
+                  <NavItem to="/dashboard"      icon={TrendingUp} label="Métricas"           collapsed={false} sub />
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ── Presupuestos ── */}
+          <Divider sb={SB} collapsed={collapsed} />
+          {!collapsed && <NavSection label="Presupuestos" />}
+          {collapsed ? (
+            <NavItem to="/presupuestos" icon={ClipboardList} label="Presupuestos" collapsed={collapsed} />
+          ) : (
+            <div>
+              {/* Acordeón header */}
+              <button
+                onClick={() => setPresupOpen(o => !o)}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: '10px',
+                  width: '100%', padding: '8px 11px', borderRadius: '8px',
+                  background: 'none', border: 'none', cursor: 'pointer',
+                  fontFamily: "'Instrument Sans', sans-serif", fontSize: '13px', fontWeight: 500,
+                  color: 'var(--text-4)', transition: 'all 0.15s',
+                  borderLeft: '2px solid transparent',
+                }}
+                onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.03)'; e.currentTarget.style.color = 'var(--text-3)' }}
+                onMouseLeave={e => { e.currentTarget.style.background = 'none'; e.currentTarget.style.color = 'var(--text-4)' }}
+              >
+                <ClipboardList size={14} style={{ color: 'var(--text-5)', flexShrink: 0 }} />
+                <span style={{ flex: 1, textAlign: 'left' }}>Presupuestos</span>
+                <ChevronDown size={12} style={{
+                  color: 'var(--text-5)', flexShrink: 0,
+                  transform: presupOpen ? 'rotate(180deg)' : 'none',
+                  transition: 'transform 0.2s',
+                }} />
+              </button>
+
+              {/* Sub-items */}
+              {presupOpen && (
+                <div style={{ paddingLeft: '10px', marginTop: '1px', display: 'flex', flexDirection: 'column', gap: '1px' }}>
+                  <NavItem to="/presupuestos/nuevo" icon={Plus} label="Nuevo presupuesto" collapsed={false} sub />
+                  <NavItem to="/presupuestos" icon={ClipboardList} label="Realizados" collapsed={false} sub />
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ── Área de clientes ── */}
+          <Divider sb={SB} collapsed={collapsed} />
+          {!collapsed && <NavSection label="Área de clientes" />}
+          <NavItem to="/clientes"  icon={Users}     label="Clientes"  collapsed={collapsed} />
+          <NavItem to="/productos" icon={Package}   label="Productos" collapsed={collapsed} />
+          <NavItem to="/empresas"  icon={Building2} label="Empresas"  collapsed={collapsed} />
+
+          {/* ── Admin ── */}
           {isAdmin && <>
-            <div style={{ height: '1px', background: 'rgba(40,121,255,0.08)', margin: collapsed ? '8px 4px 10px' : '10px 8px 12px' }} />
+            <Divider sb={SB} collapsed={collapsed} />
             {!collapsed && <NavSection label="Admin" />}
             <NavItem to="/usuarios" icon={UserCog} label="Usuarios" gold collapsed={collapsed} />
           </>}
 
           {isSuperAdmin && <>
-            <div style={{ height: '1px', background: 'rgba(168,85,247,0.10)', margin: collapsed ? '8px 4px 10px' : '10px 8px 12px' }} />
+            <Divider sb={SB} collapsed={collapsed} purple />
             {!collapsed && <NavSection label="Super Admin" purple />}
             <NavItem to="/politicas" icon={Settings} label="Políticas" purple collapsed={collapsed} />
           </>}
@@ -162,9 +244,7 @@ export default function Layout() {
               </div>
             </div>
           ) : (
-            <div style={{
-              display: 'flex', justifyContent: 'center', marginBottom: '4px',
-            }}>
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '4px' }}>
               <div title={user?.email} style={{
                 width: '32px', height: '32px', borderRadius: '50%',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -240,7 +320,7 @@ export default function Layout() {
       </aside>
 
       {/* ── Main ── */}
-      <main style={{ flex: 1, overflow: 'auto', position: 'relative', background: 'transparent' }}>
+      <main style={{ flex: 1, overflow: 'auto', position: 'relative', background: 'transparent', display: 'flex', flexDirection: 'column' }}>
         <div style={{
           position: 'fixed', inset: 0, left: `${W}px`,
           backgroundImage: "url('/bg.jpg.jpg')",
@@ -248,11 +328,21 @@ export default function Layout() {
           opacity: 0.035, mixBlendMode: 'luminosity', pointerEvents: 'none', zIndex: 0,
           transition: 'left 0.22s cubic-bezier(0.4,0,0.2,1)',
         }} />
-        <div style={{ position: 'relative', zIndex: 1 }}>
+        <div style={{ position: 'relative', zIndex: 1, flex: 1, display: 'flex', flexDirection: 'column' }}>
           <Outlet />
         </div>
       </main>
     </div>
+  )
+}
+
+function Divider({ sb, collapsed, purple }) {
+  return (
+    <div style={{
+      height: '1px',
+      background: purple ? 'rgba(168,85,247,0.10)' : 'rgba(40,121,255,0.08)',
+      margin: collapsed ? '8px 4px 10px' : '8px 8px 10px',
+    }} />
   )
 }
 
@@ -265,32 +355,39 @@ function NavSection({ label, purple }) {
       color: purple
         ? 'rgba(168,85,247,0.55)'
         : (dayMode ? 'rgba(90,128,168,0.60)' : 'rgba(82,111,144,0.55)'),
-      padding: '0 10px 7px', marginTop: '4px',
+      padding: '0 10px 7px', marginTop: '2px',
     }}>{label}</p>
   )
 }
 
-function NavItem({ to, icon: Icon, label, gold, purple, collapsed }) {
+function NavItem({ to, icon: Icon, label, gold, purple, collapsed, sub, end }) {
   return (
-    <NavLink to={to} title={collapsed ? label : undefined} style={({ isActive }) => ({
-      display: 'flex', alignItems: 'center', justifyContent: collapsed ? 'center' : 'flex-start', gap: '10px',
-      padding: collapsed ? '9px 0' : '8px 11px',
-      borderRadius: '8px',
-      fontFamily: "'Instrument Sans', sans-serif",
-      fontSize: '13px', fontWeight: isActive ? 600 : 500,
-      textDecoration: 'none',
-      transition: 'all 0.15s',
-      background: isActive
-        ? (purple
-            ? 'linear-gradient(90deg, rgba(168,85,247,0.13) 0%, rgba(168,85,247,0.04) 100%)'
-            : 'linear-gradient(90deg, rgba(40,121,255,0.13) 0%, rgba(40,121,255,0.04) 100%)')
-        : 'transparent',
-      color: isActive
-        ? (purple ? '#c084fc' : gold ? 'var(--gold-h)' : '#6aabff')
-        : 'var(--text-4)',
-      borderLeft: collapsed ? 'none' : `2px solid ${isActive ? (purple ? '#a855f7' : gold ? 'var(--gold)' : 'var(--accent)') : 'transparent'}`,
-      paddingLeft: (!collapsed && isActive) ? '9px' : (collapsed ? '0' : '11px'),
-    })}
+    <NavLink
+      to={to}
+      end={end || to === '/presupuestos' || to === '/facturas'}
+      title={collapsed ? label : undefined}
+      style={({ isActive }) => ({
+        display: 'flex', alignItems: 'center',
+        justifyContent: collapsed ? 'center' : 'flex-start',
+        gap: '10px',
+        padding: collapsed ? '9px 0' : sub ? '6px 11px' : '8px 11px',
+        borderRadius: '8px',
+        fontFamily: "'Instrument Sans', sans-serif",
+        fontSize: sub ? '12px' : '13px',
+        fontWeight: isActive ? 600 : 500,
+        textDecoration: 'none',
+        transition: 'all 0.15s',
+        background: isActive
+          ? (purple
+              ? 'linear-gradient(90deg, rgba(168,85,247,0.13) 0%, rgba(168,85,247,0.04) 100%)'
+              : 'linear-gradient(90deg, rgba(40,121,255,0.13) 0%, rgba(40,121,255,0.04) 100%)')
+          : 'transparent',
+        color: isActive
+          ? (purple ? '#c084fc' : gold ? 'var(--gold-h)' : '#6aabff')
+          : sub ? 'var(--text-5)' : 'var(--text-4)',
+        borderLeft: collapsed ? 'none' : `2px solid ${isActive ? (purple ? '#a855f7' : gold ? 'var(--gold)' : 'var(--accent)') : 'transparent'}`,
+        paddingLeft: (!collapsed && isActive) ? '9px' : (collapsed ? '0' : '11px'),
+      })}
       onMouseEnter={e => {
         if (!e.currentTarget.style.background.includes('0.13)')) {
           e.currentTarget.style.background = 'rgba(255,255,255,0.03)'
@@ -300,12 +397,12 @@ function NavItem({ to, icon: Icon, label, gold, purple, collapsed }) {
       onMouseLeave={e => {
         if (!e.currentTarget.style.background.includes('0.13)')) {
           e.currentTarget.style.background = 'transparent'
-          e.currentTarget.style.color = 'var(--text-4)'
+          e.currentTarget.style.color = sub ? 'var(--text-5)' : 'var(--text-4)'
         }
       }}
     >
       {({ isActive }) => <>
-        <Icon size={14} style={{
+        <Icon size={sub ? 12 : 14} style={{
           flexShrink: 0,
           color: isActive
             ? (purple ? '#a855f7' : gold ? 'var(--gold)' : 'var(--accent-h)')

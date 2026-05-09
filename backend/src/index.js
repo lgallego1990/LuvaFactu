@@ -81,6 +81,9 @@ app.use('/api/auth', require('./routes/auth'));
 // Descarga pública de facturas por token (no requiere sesión)
 app.get('/api/facturas/descargar/:token', require('./controllers/facturas').descargarPorToken);
 
+// Rutas públicas de presupuestos (sin auth — para clientes externos)
+app.use('/api/presupuestos/publico', require('./routes/presupuestosPublico'));
+
 // Middleware de auth para todas las rutas /api restantes
 const auth = require('./middleware/auth');
 app.use('/api', auth);
@@ -92,7 +95,8 @@ app.use('/api/facturas',  require('./routes/facturas'));
 app.use('/api/arca',      require('./routes/arca'));
 app.use('/api/usuarios',  require('./routes/usuarios'));
 app.use('/api/politicas', require('./routes/politicas'));
-app.use('/api/padron',    require('./routes/padron'));
+app.use('/api/padron',       require('./routes/padron'));
+app.use('/api/presupuestos', require('./routes/presupuestos'));
 
 // Servir frontend estático (React build)
 const distPath = path.join(__dirname, '..', '..', 'frontend', 'dist');

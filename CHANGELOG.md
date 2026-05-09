@@ -2,6 +2,219 @@
 
 ---
 
+## Versión 1.1.0 — 9 de mayo de 2026
+
+Integración completa del módulo de Presupuestos dentro de LuvaFactu, reestructuración
+del sidebar y catálogo de productos compartido entre Facturación y Presupuestos.
+
+---
+
+### Nuevas funcionalidades
+
+#### Módulo de Presupuestos integrado (sin iframe)
+
+El módulo de presupuestos, que antes corría como una aplicación separada
+(FastAPI + MongoDB) embebida en un iframe, fue migrado completamente dentro
+de LuvaFactu (Express + PostgreSQL). La URL `presupuestos.luva.ar` sigue
+funcionando de forma independiente; la integración agrega las mismas
+funcionalidades dentro del panel principal.
+
+**Páginas nuevas en `frontend/src/pages/presupuestos/`:**
+
+| Archivo | Descripción |
+|---------|-------------|
+| `PresupuestosList.jsx` | Listado de presupuestos con filtros, cambio de estado inline, selección múltiple y eliminación masiva (Super Admin) |
+| `PresupuestosForm.jsx` | Formulario de creación y edición con líneas de ítems, descuento porcentual, notas y bloqueo automático si el cliente ya respondió |
+| `PresupuestosPreview.jsx` | Vista previa con generación de PDF (html2canvas + jsPDF), envío por email y visualización de respuesta del cliente |
+| `PresupuestoPublico.jsx` | Página pública accesible sin login via `/p/:token`; el cliente puede aceptar o rechazar el presupuesto con sus datos |
+
+**Rutas registradas en `App.jsx`:**
+```
+/presupuestos                 → PresupuestosList
+/presupuestos/nuevo           → PresupuestosForm
+/presupuestos/:id/editar      → PresupuestosForm
+/presupuestos/:id/preview     → PresupuestosPreview
+/p/:token                     → PresupuestoPublico (pública, fuera de ProtectedRoute)
+```
+
+**Adaptaciones técnicas respecto a la app original:**
+- Auth: axios + AuthContext → fetch-based `api.js` + Zustand `useAuthStore`
+- Campos MongoDB → campos PostgreSQL: `number`→`numero`, `status`→`estado`, `empresa`→`razon_social`, `discount.percentage`→`descuento_pct`, `discount.reason`→`descuento_motivo`, `public_response`→`respuesta_publica`, items: `description`→`descripcion`, `quantity`→`cantidad`, `unit_price`→`precio_unitario`
+- `respuesta_publica` JSONB almacena: `{ accion: 'aceptado'|'rechazado', nombre, apellido, dni, fecha }`
+- Logo URL eliminado: reemplazado por caja estilizada con la inicial de la empresa (compatible con html2canvas)
+- Feature de preguntas al presupuesto eliminada (no existe endpoint en el backend de Facturación)
+
+---
+
+#### Catálogo de productos compartido en Presupuestos
+
+El formulario de presupuesto (`PresupuestosForm`) incluye un picker "Desde catálogo"
+que permite agregar ítems directamente desde la tabla `productos` de PostgreSQL,
+la misma que usa Facturación. No se requirieron cambios en el backend.
+
+Al hacer clic en "Desde catálogo" se abre un desplegable con buscador que filtra
+productos por nombre (máximo 8 resultados visibles), mostrando precio, unidad e IVA.
+Seleccionar un producto añade una línea con `descripcion` y `precio_unitario` prellenados.
+
+**Archivos modificados:** `frontend/src/pages/presupuestos/PresupuestosForm.jsx`
+
+---
+
+#### Sidebar reestructurado en secciones con acordeones
+
+El menú lateral fue reorganizado en tres secciones principales:
+
+**Facturación** (acordeón):
+- Nueva operación → `/facturas/nueva`
+- Facturas realizadas → `/facturas`
+- Métricas → `/dashboard`
+
+**Presupuestos** (acordeón):
+- Nuevo presupuesto → `/presupuestos/nuevo`
+- Presupuestos realizados → `/presupuestos`
+
+**Área de clientes:**
+- Clientes → `/clientes`
+- Productos → `/productos`
+- Empresas → `/empresas`
+
+Los acordeones se abren automáticamente cuando la ruta activa corresponde a
+uno de sus ítems. El estado de colapso del sidebar se mantiene por sección.
+
+**Archivo modificado:** `frontend/src/components/layout/Layout.jsx`
+
+---
+
+### Cambios en el backend
+
+#### Migraciones PostgreSQL: tablas de presupuestos
+
+**Archivo nuevo:** `backend/migrations/002_presupuestos.sql`
+
+Tablas creadas:
+- `presupuestos` — cabecera del presupuesto con `public_token` único, `estado`, `respuesta_publica` (JSONB), referencias a `clientes` y `users`
+- `presupuesto_items` — líneas de ítems (CASCADE al eliminar presupuesto)
+- `presupuesto_counters` — contador atómico para numeración `PRES-XXXX`
+
+Trigger `presupuestos_updated_at` reutiliza la función existente `update_updated_at_column`.
+
+```bash
+# Migración aplicada con:
+psql "postgresql://facturador:...@localhost:5432/facturador" -f backend/migrations/002_presupuestos.sql
+```
+
+---
+
+#### Nuevas rutas y controlador de presupuestos
+
+**Archivos nuevos:**
+- `backend/src/routes/presupuestos.js` — rutas autenticadas
+- `backend/src/routes/presupuestosPublico.js` — rutas públicas (sin JWT)
+- `backend/src/controllers/presupuestos.js` — controlador completo
+
+**Endpoints autenticados (`/api/presupuestos`):**
+
+| Método | Ruta | Descripción |
+|--------|------|-------------|
+| GET | `/` | Listar (admin/super_admin ven todos; user solo los propios) |
+| GET | `/empresa` | Datos de empresa para el PDF (desde variables de entorno) |
+| GET | `/:id` | Obtener presupuesto con ítems y datos del cliente |
+| POST | `/` | Crear presupuesto (genera número atómico `PRES-XXXX`) |
+| PUT | `/:id` | Actualizar (bloqueado si tiene `respuesta_publica`) |
+| PATCH | `/:id/estado` | Cambiar estado |
+| DELETE | `/:id` | Eliminar (solo Super Admin) |
+| POST | `/bulk-delete` | Eliminación masiva (solo Super Admin) |
+| POST | `/:id/duplicar` | Duplicar con nuevo número y `public_token` |
+| POST | `/:id/email` | Enviar presupuesto por email al cliente |
+
+**Endpoints públicos (`/api/presupuestos/publico`):**
+
+| Método | Ruta | Descripción |
+|--------|------|-------------|
+| GET | `/:token` | Obtener presupuesto por token público |
+| POST | `/:token/responder` | Registrar respuesta del cliente (aceptado/rechazado) |
+
+Las rutas públicas se registran en `index.js` **antes** del middleware de autenticación.
+
+**Numeración atómica:**
+```javascript
+UPDATE presupuesto_counters SET seq = seq + 1 WHERE key = 'quote_number' RETURNING seq
+// → PRES-0001, PRES-0002, ...
+```
+
+---
+
+#### Variables de entorno para datos de empresa en presupuestos
+
+**Archivo modificado:** `backend/.env`
+
+```env
+COMPANY_NAME=LUVA
+COMPANY_CUIT=20-35202356-7
+COMPANY_ADDRESS=Av. Roosevelt 5621
+COMPANY_PHONE=+54-9-11-7097-6688
+COMPANY_EMAIL=hablemos@luva.ar
+```
+
+Estos valores son devueltos por el endpoint `GET /api/presupuestos/empresa` y
+se usan en el PDF y en los emails de presupuesto.
+
+---
+
+### Correcciones técnicas
+
+#### Fix: alias `@` faltaba en vite.config.js
+
+Los componentes UI copiados desde la app de presupuestos usaban el alias
+`@/lib/utils` (convención shadcn). Facturación no tenía este alias configurado,
+lo que causaba un error de build `Cannot resolve @/lib/utils`.
+
+**Archivo modificado:** `frontend/vite.config.js`
+
+```javascript
+import path from 'path'
+resolve: {
+  alias: { '@': path.resolve(__dirname, 'src') }
+}
+```
+
+---
+
+### Archivos creados en esta versión
+
+| Archivo | Tipo |
+|---------|------|
+| `backend/migrations/002_presupuestos.sql` | Migración SQL |
+| `backend/src/routes/presupuestos.js` | Rutas Express |
+| `backend/src/routes/presupuestosPublico.js` | Rutas públicas Express |
+| `backend/src/controllers/presupuestos.js` | Controlador |
+| `frontend/src/pages/presupuestos/PresupuestosList.jsx` | Página React |
+| `frontend/src/pages/presupuestos/PresupuestosForm.jsx` | Página React |
+| `frontend/src/pages/presupuestos/PresupuestosPreview.jsx` | Página React |
+| `frontend/src/pages/presupuestos/PresupuestoPublico.jsx` | Página React |
+| `frontend/src/presupuestos.css` | CSS Tailwind (solo utilities, sin preflight) |
+| `frontend/tailwind.config.js` | Config Tailwind con `preflight: false` |
+| `frontend/src/lib/utils.js` | Helper `cn()` (clsx + tailwind-merge) |
+| `frontend/src/components/ui/` | Componentes Radix UI (shadcn) |
+
+### Archivos modificados en esta versión
+
+| Archivo | Cambio |
+|---------|--------|
+| `backend/src/index.js` | Registro de rutas de presupuestos (públicas antes del auth) |
+| `backend/src/services/email.js` | Funciones `enviarPresupuesto` y `enviarRespuestaPresupuesto` |
+| `backend/.env` | Variables `COMPANY_*` |
+| `frontend/vite.config.js` | Alias `@` → `src/` |
+| `frontend/src/App.jsx` | Rutas de presupuestos + `<Toaster>` global |
+| `frontend/src/pages/PresupuestosPage.jsx` | Reemplazado iframe por `<Navigate to="/presupuestos" />` |
+| `frontend/src/components/layout/Layout.jsx` | Sidebar reestructurado con secciones y acordeones |
+
+---
+
+**Para aplicar:** Ejecutar la migración SQL + `npm run build` en frontend + `pm2 restart luva-backend`
+
+---
+
 ## Versión 1.0.2 — 6 de mayo de 2026
 
 Correcciones de bugs, mejoras de UX y actualización de infraestructura de caché.

@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { Toaster } from 'sonner'
 import useAuthStore from './store/auth'
 import useThemeStore from './store/theme'
 import Layout from './components/layout/Layout'
@@ -13,6 +14,10 @@ import EmpresasPage from './pages/EmpresasPage'
 import UsuariosPage from './pages/UsuariosPage'
 import DashboardPage from './pages/DashboardPage'
 import PoliticasPage from './pages/PoliticasPage'
+import PresupuestosList from './pages/presupuestos/PresupuestosList'
+import PresupuestosForm from './pages/presupuestos/PresupuestosForm'
+import PresupuestosPreview from './pages/presupuestos/PresupuestosPreview'
+import PresupuestoPublico from './pages/presupuestos/PresupuestoPublico'
 
 function ProtectedRoute({ children }) {
   const { token, loading } = useAuthStore()
@@ -49,19 +54,25 @@ export default function App() {
 
   return (
     <BrowserRouter>
+      <Toaster richColors position="top-right" />
       <Routes>
         <Route path="/login"    element={<LoginPage />} />
         <Route path="/registro" element={<RegistroPage />} />
+        <Route path="/p/:token" element={<PresupuestoPublico />} />
         <Route path="/" element={<ProtectedRoute><Layout /></ProtectedRoute>}>
           <Route index element={<Navigate to="/dashboard" replace />} />
-          <Route path="dashboard"       element={<DashboardPage />} />
-          <Route path="facturas"        element={<FacturasPage />} />
-          <Route path="facturas/nueva"  element={<NuevaFacturaPage />} />
-          <Route path="clientes"        element={<ClientesPage />} />
-          <Route path="productos"       element={<ProductosPage />} />
-          <Route path="empresas"        element={<EmpresasPage />} />
-          <Route path="usuarios"        element={<AdminRoute><UsuariosPage /></AdminRoute>} />
-          <Route path="politicas"       element={<SuperAdminRoute><PoliticasPage /></SuperAdminRoute>} />
+          <Route path="dashboard"                   element={<DashboardPage />} />
+          <Route path="facturas"                    element={<FacturasPage />} />
+          <Route path="facturas/nueva"              element={<NuevaFacturaPage />} />
+          <Route path="clientes"                    element={<ClientesPage />} />
+          <Route path="productos"                   element={<ProductosPage />} />
+          <Route path="empresas"                    element={<EmpresasPage />} />
+          <Route path="presupuestos"                element={<PresupuestosList />} />
+          <Route path="presupuestos/nuevo"          element={<PresupuestosForm />} />
+          <Route path="presupuestos/:id/editar"     element={<PresupuestosForm />} />
+          <Route path="presupuestos/:id/preview"    element={<PresupuestosPreview />} />
+          <Route path="usuarios"   element={<AdminRoute><UsuariosPage /></AdminRoute>} />
+          <Route path="politicas"  element={<SuperAdminRoute><PoliticasPage /></SuperAdminRoute>} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
